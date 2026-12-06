@@ -1,8 +1,8 @@
-//const NEBULA_BASE = 'https://nebulacorev1.mindnt.com.mx';
-//const NEBULA_KEY = 'NEB-FEE03F59-5EB8FA91';
+const NEBULA_BASE = 'https://nebulacorev1.mindnt.com.mx';
+const NEBULA_KEY = 'NEB-FEE03F59-5EB8FA91';
 
-const NEBULA_BASE = 'http://localhost:8000';
-const NEBULA_KEY = 'nbl_dev_principal_7f3a9c1e';
+//const NEBULA_BASE = 'http://localhost:8000';
+//const NEBULA_KEY = 'nbl_dev_principal_7f3a9c1e';
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FULL_DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
