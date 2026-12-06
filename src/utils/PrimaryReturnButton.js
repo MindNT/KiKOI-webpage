@@ -1,12 +1,12 @@
 import React from 'react';
 
 /**
- * ReturnButtonBrown - Brown square button with back arrow
+ * PrimaryReturnButton - Blue square button with back arrow
  * Props:
  * - onClick: function
  * - className: string (optional)
  */
-const ReturnButtonBrown = ({ onClick, className = "" }) => {
+const PrimaryReturnButton = ({ onClick, className = "" }) => {
     return (
         <button
             onClick={onClick}
@@ -14,7 +14,7 @@ const ReturnButtonBrown = ({ onClick, className = "" }) => {
             style={{
                 width: '32px',
                 height: '32px',
-                background: '#E36414',
+                background: '#006675',
                 borderRadius: '10px',
                 border: 'none',
                 outline: 'none'
@@ -33,4 +33,4 @@ const ReturnButtonBrown = ({ onClick, className = "" }) => {
     );
 };
 
-export default ReturnButtonBrown;
+export default PrimaryReturnButton;

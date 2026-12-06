@@ -14,7 +14,7 @@ const PhoneInput = ({ value, onChange, placeholder, type = "tel", className = ""
                 rounded-[10px]
                 font-sans font-normal text-base leading-[19px]
                 text-left px-3 placeholder-[#191F26] text-[#191F26]
-                focus:outline-none focus:ring-2 focus:ring-[#CE5C28]
+                focus:outline-none focus:ring-2 focus:ring-[#006675]
                 transition-all
                 ${className}
             `}

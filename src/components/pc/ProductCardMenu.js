@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useCartStore } from '../../cartStore';
-import BrownRoundedSmall from '../../utils/OrangeRoundedSmall';
+import PrimaryRoundedSmall from '../../utils/PrimaryRoundedSmall';
 import InfoButton from '../../utils/InfoButton';
 import ProductCardDescription from './ProductCardDescription';
 import DiscountTag from '../../utils/DiscountTag';
@@ -109,7 +109,7 @@ const ProductCardMenu = ({ id, name, price, img, description, atributo_1, atribu
                                 fontWeight: 700,
                                 fontSize: 'clamp(12px, 3.6vw, 16px)',
                                 lineHeight: '1.2',
-                                color: '#1A1A1A',
+                                color: '#1D1D1F',
                                 margin: 0
                             }}
                         >
@@ -121,7 +121,7 @@ const ProductCardMenu = ({ id, name, price, img, description, atributo_1, atribu
                                 fontWeight: 800,
                                 fontSize: 'clamp(15px, 4.5vw, 21px)',
                                 lineHeight: '1.1',
-                                color: '#CE5C28',
+                                color: '#006675',
                                 display: 'block'
                             }}
                         >
@@ -134,7 +134,7 @@ const ProductCardMenu = ({ id, name, price, img, description, atributo_1, atribu
                         className="pointer-events-auto flex-shrink-0"
                         style={{ width: '32px', height: '32px' }}
                     >
-                        <BrownRoundedSmall
+                        <PrimaryRoundedSmall
                             onClick={handleAddClick}
                             disabled={!storeOpen}
                         />

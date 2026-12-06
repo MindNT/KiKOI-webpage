@@ -1,14 +1,14 @@
 import React from 'react';
 
 /**
- * BrownRoundedSmall - Small circular brown button with plus icon
+ * PrimaryRoundedSmall - Small circular blue button with plus icon
  * Used for "Add to cart" actions
  * Props:
  * - onClick: function
  * - disabled: boolean
  * - className: string (optional)
  */
-const BrownRoundedSmall = ({ onClick, disabled = false, className = "" }) => {
+const PrimaryRoundedSmall = ({ onClick, disabled = false, className = "" }) => {
     return (
         <button
             onClick={onClick}
@@ -21,7 +21,7 @@ const BrownRoundedSmall = ({ onClick, disabled = false, className = "" }) => {
                 ${className}
             `}
             style={{
-                background: disabled ? '#CCCCCC' : '#E36414',
+                background: disabled ? '#CCCCCC' : '#006675',
                 borderRadius: '25px',
                 border: 'none',
                 outline: 'none'
@@ -36,4 +36,4 @@ const BrownRoundedSmall = ({ onClick, disabled = false, className = "" }) => {
     );
 };
 
-export default BrownRoundedSmall;
+export default PrimaryRoundedSmall;

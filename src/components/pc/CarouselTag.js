@@ -75,7 +75,7 @@ const CarouselTag = ({ onCategoryChange, selectedCategoryId }) => {
 
                     if (tab.isPromo) {
                         if (isActive) {
-                            bg = '#E11D48';
+                            bg = '#006675';
                             border = 'none';
                             color = '#FFFFFF';
                             fontWeight = 700;
@@ -83,14 +83,14 @@ const CarouselTag = ({ onCategoryChange, selectedCategoryId }) => {
                         } else {
                             bg = 'rgba(225, 29, 72, 0.10)';
                             border = '1.5px solid rgba(225, 29, 72, 0.35)';
-                            color = '#BE123C';
+                            color = '#006675';
                             fontWeight = 600;
                             shadow = 'none';
                         }
                     } else {
                         // ── Regular category styles ─────────────────────────
                         if (isActive) {
-                            bg = '#E36414';
+                            bg = '#006675';
                             border = 'none';
                             color = '#FFFFFF';
                             fontWeight = 500;

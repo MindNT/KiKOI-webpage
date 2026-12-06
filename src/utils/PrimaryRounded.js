@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * BrownRounded - Brown rounded button for primary actions
+ * PrimaryRounded - rounded blue button for primary actions
  * Props:
  * - onClick: function
  * - disabled: boolean
@@ -9,7 +9,7 @@ import React from 'react';
  * - icon: string (optional icon path)
  * - className: string (optional)
  */
-const BrownRounded = ({ onClick, disabled = false, text = "Agregar", icon, className = "" }) => {
+const PrimaryRounded = ({ onClick, disabled = false, text = "Agregar", icon, className = "" }) => {
     // Check if full width is requested
     const isFullWidth = className.includes('w-full');
 
@@ -28,7 +28,7 @@ const BrownRounded = ({ onClick, disabled = false, text = "Agregar", icon, class
             style={{
                 width: isFullWidth ? '100%' : undefined,
                 height: undefined,
-                background: '#E36414',
+                background: '#006675',
                 borderRadius: '25px',
                 border: 'none',
                 outline: 'none',
@@ -59,5 +59,5 @@ const BrownRounded = ({ onClick, disabled = false, text = "Agregar", icon, class
     );
 };
 
-export default BrownRounded;
+export default PrimaryRounded;
 

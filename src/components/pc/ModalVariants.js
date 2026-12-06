@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useOverlayRegistration } from '../../utils/useOverlayRegistration';
 
 const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
+    useOverlayRegistration(isOpen);
     const [variantCatalog, setVariantCatalog] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -83,8 +85,8 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
                     <div>
-                        <h2 className="text-[22px] font-bold text-[#1A1A1A] font-inter">Personaliza tu pedido</h2>
-                        <p className="text-[14px] text-[#969696] font-inter mt-1">Agrega opciones a tu {item.name}</p>
+                        <h2 className="text-[22px] font-bold text-[#1D1D1F] font-inter">Personaliza tu pedido</h2>
+                        <p className="text-[14px] text-[#6E6E73] font-inter mt-1">Agrega opciones a tu {item.name}</p>
                     </div>
                     <button
                         onClick={onClose}
@@ -100,8 +102,8 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
                 <div className="flex-1 overflow-y-auto px-6 py-6">
                     {loading && (
                         <div className="py-10 flex flex-col items-center justify-center gap-3">
-                            <div className="w-6 h-6 rounded-full border-2 border-gray-200 border-t-[#E36414] animate-spin" />
-                            <span className="text-[#969696] text-sm font-inter">Cargando opciones...</span>
+                            <div className="w-6 h-6 rounded-full border-2 border-gray-200 border-t-[#006675] animate-spin" />
+                            <span className="text-[#6E6E73] text-sm font-inter">Cargando opciones...</span>
                         </div>
                     )}
 
@@ -118,7 +120,7 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
 
                                 return (
                                     <div key={category}>
-                                        <h3 className="text-[14px] font-bold text-[#1A1A1A] font-inter mb-3 uppercase tracking-wider">{category}</h3>
+                                        <h3 className="text-[14px] font-bold text-[#1D1D1F] font-inter mb-3 uppercase tracking-wider">{category}</h3>
                                         <div className="flex flex-wrap gap-2">
                                             {Object.entries(options).map(([option, price]) => {
                                                 const active = selectedOptions.includes(option);
@@ -133,9 +135,9 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
                                                             fontSize: '14px',
                                                             fontFamily: 'Inter',
                                                             fontWeight: active ? '600' : '400',
-                                                            border: active ? '1.5px solid #E36414' : '1.5px solid #E0E0E0',
-                                                            background: active ? '#FFF3ED' : '#FFFFFF',
-                                                            color: active ? '#E36414' : '#535353',
+                                                            border: 'none',
+                                                            background: active ? '#006675' : '#F5F5F7',
+                                                            color: active ? '#FFFFFF' : '#006675',
                                                             display: 'inline-flex',
                                                             alignItems: 'center',
                                                             gap: '6px'
@@ -160,9 +162,9 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
                 <div className="px-6 py-5 border-t border-gray-100 flex-shrink-0 bg-white sm:rounded-b-3xl">
                     <div className="flex items-center justify-between">
                         <div className="flex flex-col">
-                            <span className="text-[13px] text-[#969696] font-inter font-medium mb-1">Precio con extras</span>
-                            <span className="text-[24px] text-[#E36414] font-inter font-extrabold tracking-tight">
-                                <span className="text-[#E36414]">$</span>{((item.price + extraTotal) * (item.qty || 1)).toFixed(2)}
+                            <span className="text-[13px] text-[#6E6E73] font-inter font-medium mb-1">Precio con extras</span>
+                            <span className="text-[24px] text-[#006675] font-inter font-extrabold tracking-tight">
+                                <span className="text-[#006675]">$</span>{((item.price + extraTotal) * (item.qty || 1)).toFixed(2)}
                             </span>
                         </div>
 
@@ -173,10 +175,10 @@ const ModalVariants = ({ isOpen, onClose, onConfirm, item }) => {
                             style={{
                                 width: '150px',
                                 height: '48px',
-                                background: '#E36414',
+                                background: '#006675',
                                 borderRadius: '25px',
                                 border: 'none',
-                                boxShadow: '0 4px 12px rgba(227, 100, 20, 0.25)',
+                                boxShadow: '0 4px 12px rgba(0, 102, 117, 0.25)',
                                 color: '#FFFFFF',
                                 fontFamily: 'Inter',
                                 fontWeight: 600,

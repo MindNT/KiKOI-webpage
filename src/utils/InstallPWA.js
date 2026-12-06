@@ -5,7 +5,7 @@ import WhiteRoundedReturn from './WhiteRoundedReturn';
 /**
  * InstallPWA
  * - Si Chrome lanza `beforeinstallprompt`, instala automáticamente.
- * - Si no, muestra modal naranja de pantalla completa estática (sin scroll).
+ * - Si no, muestra modal azul de pantalla completa estática (sin scroll).
  * - Usa ReactDOM.createPortal para escapar cualquier stacking context de ancestros.
  */
 const InstallPWA = () => {
@@ -67,7 +67,7 @@ const InstallPWA = () => {
                 position: 'fixed',
                 inset: 0,
                 zIndex: 99999,
-                background: '#CE5C28',
+                background: '#006675',
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',           // No scroll en ningún nivel
@@ -181,7 +181,7 @@ const InstallPWA = () => {
                                     flexShrink: 0,
                                 }}
                             >
-                                <span style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '15px', color: '#CE5C28' }}>
+                                <span style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '15px', color: '#006675' }}>
                                     {step.num}
                                 </span>
                             </div>
@@ -212,7 +212,7 @@ const InstallPWA = () => {
                             fontFamily: 'Inter',
                             fontWeight: 700,
                             fontSize: '16px',
-                            color: '#CE5C28',
+                            color: '#006675',
                             transition: 'transform 0.1s',
                         }}
                     >
@@ -230,7 +230,7 @@ const InstallPWA = () => {
                 onClick={handleInstallClick}
                 style={{
                     background: 'transparent',
-                    border: '1.5px solid rgba(227,100,20,0.35)',
+                    border: '1.5px solid rgba(0, 102, 117,0.35)',
                     borderRadius: '50%',
                     width: '30px',
                     height: '30px',
@@ -246,7 +246,7 @@ const InstallPWA = () => {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                     <path
                         d="M12 3v13m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
-                        stroke="#E36414"
+                        stroke="#006675"
                         strokeWidth="2.2"
                         strokeLinecap="round"
                         strokeLinejoin="round"

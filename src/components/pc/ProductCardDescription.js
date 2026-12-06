@@ -1,216 +1,276 @@
 import React, { useState } from 'react';
 import { useCartStore } from '../../cartStore';
-import WhiteRoundedReturn from '../../utils/WhiteRoundedReturn';
-import TagPrice from '../../utils/TagPrice';
-import AttributesTag from '../../utils/AttributesTag';
-import QuantitySelector from '../../utils/QuantitySelector';
 import DiscountTag from '../../utils/DiscountTag';
+import { useOverlayRegistration } from '../../utils/useOverlayRegistration';
 
 /**
- * ProductCardDescription - Full product detail modal
+ * ProductCardDescription - Full product detail bottom sheet.
  * Props:
- * - id: string | number
- * - name: string
- * - price: number | string
- * - img: string (url)
- * - description: string
- * - atributo_1: string
- * - atributo_2: string
+ * - id, name, price, img, description, atributo_1, atributo_2, apply_promotions
  * - isOpen: boolean
  * - onClose: function
  * - onAdd: function (callback for add to cart)
  */
 const ProductCardDescription = ({ id, name, price, img, description, atributo_1, atributo_2, apply_promotions, isOpen, onClose, onAdd }) => {
+	useOverlayRegistration(isOpen);
 	const [quantity, setQuantity] = useState(1);
+	const [closing, setClosing] = useState(false);
 	const storeOpen = useCartStore(state => state.storeOpen);
 
-	const handleIncrease = () => {
-		setQuantity(prev => prev + 1);
-	};
-
-	const handleDecrease = () => {
-		if (quantity > 1) {
-			setQuantity(prev => prev - 1);
-		}
+	const handleClose = () => {
+		setClosing(true);
+		setTimeout(() => {
+			onClose();
+			setClosing(false);
+			setQuantity(1);
+		}, 280);
 	};
 
 	const handleAddToCart = () => {
 		if (storeOpen && onAdd && quantity > 0) {
 			onAdd({ id, name, price, img, qty: quantity });
-			setQuantity(1); // Reset
-			onClose(); // Close modal
+			handleClose();
 		}
 	};
 
 	if (!isOpen) return null;
 
-	return (
-		<div className="fixed inset-0 z-[9999] bg-white flex flex-col">
-			{/* Max-width container for mobile - responsive */}
-			<div className="w-full sm:max-w-[480px] md:max-w-full mx-auto h-full flex flex-col relative overflow-hidden">
+	const unitPrice = Number(price) || 0;
+	const total = unitPrice * quantity;
+	const hasPromo = apply_promotions === 1 || apply_promotions === true;
 
-				{/* Scrollable Content */}
-				<div className="flex-1 overflow-y-auto pb-32 pb-safe">
-					{/* Top Image Section */}
-					<div className="w-full bg-white pt-6 pb-8 md:pb-12 flex flex-col items-center relative mb-6">
-						<div className="w-full flex justify-start px-4 sm:px-6 mb-2">
-							<button
-								onClick={onClose}
-								className="flex items-center gap-2 transition-all duration-200 active:scale-95 shadow-sm"
-								style={{
-									background: '#E36414',
-									padding: '6px 16px 6px 12px',
-									borderRadius: '24px',
-									border: 'none',
-									outline: 'none',
-								}}
-							>
-								<svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-									<path d="M15 10H5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-									<path d="M8 7L5 10" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-									<path d="M8 13L5 10" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-								</svg>
-								<span style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: '#FFFFFF' }}>Menú</span>
-							</button>
-						</div>
+	return (
+		<div
+			onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+			className="fixed inset-0 z-[9999] flex items-end justify-center"
+			style={{ background: 'rgba(0,0,0,0.42)', opacity: closing ? 0 : 1, transition: 'opacity 280ms ease' }}
+		>
+			<style>{`
+				@keyframes pcdSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+				@keyframes pcdSheetDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
+				.pcd-sheet { animation: pcdSheetUp 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+				.pcd-sheet-out { animation: pcdSheetDown 280ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+				@keyframes pcdShine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
+				.pcd-shine { animation: pcdShine 3.4s ease-in-out infinite; }
+			`}</style>
+
+			<div
+				className={closing ? 'pcd-sheet-out w-full max-w-[480px] flex flex-col' : 'pcd-sheet w-full max-w-[480px] flex flex-col'}
+				style={{
+					background: '#FFFFFF',
+					borderTopLeftRadius: 30,
+					borderTopRightRadius: 30,
+					height: '95vh',
+					boxShadow: '0 -14px 44px rgba(0,0,0,0.18)',
+					overflow: 'hidden',
+				}}
+			>
+				{/* Grabber + navigation */}
+				<div className="flex-shrink-0 pt-3 px-5">
+					<div
+						style={{ width: 40, height: 4, borderRadius: 9999, background: '#D2D2D7', margin: '0 auto 14px' }}
+					/>
+					<div className="flex items-center justify-between">
+						<button
+							onClick={handleClose}
+							className="flex items-center gap-2 px-4 py-2 text-white font-semibold text-[13px] active:scale-95 transition-transform"
+							style={{ background: '#006675', borderRadius: 9999 }}
+						>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M15 18l-6-6 6-6" />
+							</svg>
+							Regresar
+						</button>
+						<span style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6E6E73' }}>
+							Detalle del artículo
+						</span>
+					</div>
+				</div>
+
+				{/* Scrollable detail */}
+				<div className="flex-1 overflow-y-auto px-5 pt-4 pb-8">
+					{/* Hero image */}
+					<div
+						className="relative flex items-center justify-center overflow-hidden"
+						style={{
+							width: '100%',
+							height: 280,
+							borderRadius: 28,
+							background: '#F5F5F7',
+							boxShadow: 'inset 0 0 32px rgba(255,255,255,0.7)',
+						}}
+					>
+						<div
+							className="pcd-shine pointer-events-none"
+							style={{
+								position: 'absolute',
+								top: 0,
+								left: 0,
+								width: '40%',
+								height: '100%',
+								background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0) 100%)',
+								zIndex: 2,
+							}}
+						/>
+						{hasPromo && (
+							<div className="absolute top-3 left-3 z-10">
+								<DiscountTag />
+							</div>
+						)}
 						<img
 							src={img}
 							alt={name}
-							className="object-contain w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] md:w-[380px] md:h-[380px]"
-							style={{
-								transform: 'scale(1.2)',
-								filter: 'drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.15))'
-							}}
+							className="object-contain"
+							style={{ width: '78%', height: '78%', filter: 'drop-shadow(0px 12px 18px rgba(0,0,0,0.16))', zIndex: 1 }}
 						/>
 					</div>
 
-					<div className="px-6 md:px-10">
-						{/* Product Name, Promo Tag and Quantity Selector */}
-						<div className="flex items-start justify-between mb-4">
-							<div style={{ maxWidth: '60%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-								<h1
-									className="md:text-[30px] md:leading-[36px]"
-									style={{
-										fontFamily: 'Inter',
-										fontStyle: 'normal',
-										fontWeight: 700,
-										fontSize: '24px',
-										lineHeight: '29px',
-										color: '#000000',
-									}}
-								>
-									{name}
-								</h1>
-								{/* Promo badge below name */}
-								{(apply_promotions === 1 || apply_promotions === true) && (
-									<DiscountTag style={{ alignSelf: 'flex-start' }} />
-								)}
-							</div>
-							<QuantitySelector
-								quantity={quantity}
-								onIncrease={handleIncrease}
-								onDecrease={handleDecrease}
-							/>
-						</div>
-
-						{/* Description */}
+					{/* Identity */}
+					<div className="mt-5">
+						<h1
+							style={{
+								fontFamily: 'Inter, sans-serif',
+								fontWeight: 700,
+								fontSize: 26,
+								lineHeight: 1.2,
+								letterSpacing: '-0.02em',
+								color: '#1D1D1F',
+								margin: 0,
+							}}
+						>
+							{name}
+						</h1>
 						{description && (
 							<p
-								className="mb-6 md:text-[16px] md:leading-[20px]"
 								style={{
-									fontFamily: 'Inter',
-									fontStyle: 'normal',
+									fontFamily: 'Inter, sans-serif',
 									fontWeight: 400,
-									fontSize: '14px',
-									lineHeight: '17px',
-									color: '#969696'
+									fontSize: 14,
+									lineHeight: 1.5,
+									color: '#6E6E73',
+									margin: '8px 0 0',
 								}}
 							>
 								{description}
 							</p>
 						)}
+					</div>
 
-						{/* Ingredients Section */}
-						{(atributo_1 || atributo_2) && (
-							<div className="mb-6">
-								<h2
-									className="mb-3"
-									style={{
-										fontFamily: 'Inter',
-										fontStyle: 'normal',
-										fontWeight: 400,
-										fontSize: '16px',
-										lineHeight: '19px',
-										color: '#000000'
-									}}
-								>
-									Ingredientes
-								</h2>
-								<div className="flex flex-wrap gap-3">
-									{atributo_1 && <AttributesTag text={atributo_1} />}
-									{atributo_2 && <AttributesTag text={atributo_2} />}
-								</div>
+					{/* Ingredients */}
+					{(atributo_1 || atributo_2) && (
+						<div className="mt-6">
+							<span
+								style={{
+									fontFamily: 'Inter, sans-serif',
+									fontWeight: 600,
+									fontSize: 11,
+									letterSpacing: '0.08em',
+									textTransform: 'uppercase',
+									color: '#6E6E73',
+								}}
+							>
+								Ingredientes
+							</span>
+							<div className="flex flex-wrap gap-2 mt-3">
+								{[atributo_1, atributo_2].filter(Boolean).map((attr, index) => (
+									<span
+										key={index}
+										className="px-4 py-2"
+										style={{
+											fontFamily: 'Inter, sans-serif',
+											fontWeight: 600,
+											fontSize: 13,
+											color: '#006675',
+											background: '#F5F5F7',
+											borderRadius: 9999,
+										}}
+									>
+										{attr}
+									</span>
+								))}
 							</div>
-						)}
+						</div>
+					)}
+
+					{/* Quantity */}
+					<div className="mt-6 flex items-center justify-between">
+						<span style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 14, color: '#6E6E73' }}>
+							Cantidad
+						</span>
+						<div className="flex items-center gap-3">
+							<button
+								onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+								disabled={quantity <= 1}
+								className="w-9 h-9 flex items-center justify-center rounded-full text-white active:scale-95 transition-transform disabled:opacity-40"
+								style={{ background: '#006675' }}
+								aria-label="Restar"
+							>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round">
+									<path d="M5 12h14" />
+								</svg>
+							</button>
+							<span
+								className="flex items-center justify-center"
+								style={{
+									minWidth: 52,
+									height: 36,
+									padding: '0 12px',
+									borderRadius: 9999,
+									background: '#F5F5F7',
+									fontFamily: 'Inter, sans-serif',
+									fontWeight: 700,
+									fontSize: 15,
+									color: '#006675',
+									fontVariantNumeric: 'tabular-nums',
+								}}
+							>
+								{quantity}
+							</span>
+							<button
+								onClick={() => setQuantity(prev => prev + 1)}
+								className="w-9 h-9 flex items-center justify-center rounded-full text-white active:scale-95 transition-transform"
+								style={{ background: '#006675' }}
+								aria-label="Sumar"
+							>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round">
+									<path d="M12 5v14M5 12h14" />
+								</svg>
+							</button>
+						</div>
 					</div>
 				</div>
 
-				{/* Fixed Bottom Section */}
-				<div 
-					className="absolute bottom-6 left-0 right-0 bg-white px-6 md:px-10 py-5 pb-safe z-10 rounded-t-2xl"
-					style={{ boxShadow: '0 -10px 30px rgba(0,0,0,0.03)' }}
+				{/* Fixed purchase bar */}
+				<div
+					className="flex-shrink-0 px-5 pt-4 pb-8"
+					style={{ background: '#FFFFFF', boxShadow: '0 -8px 28px rgba(0,0,0,0.06)' }}
 				>
-					<div className="flex items-center justify-between">
-						{/* Total Price */}
+					<div className="flex items-center justify-between gap-4">
 						<div className="flex flex-col">
-							<span style={{
-								fontFamily: 'Inter, sans-serif',
-								fontWeight: 500,
-								fontSize: '13px',
-								lineHeight: '1.2',
-								color: '#969696',
-								marginBottom: '4px'
-							}}>
+							<span style={{ fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: 12, color: '#6E6E73', marginBottom: 4 }}>
 								Total
 							</span>
 							<span
-								className="md:text-[40px]"
 								style={{
-								fontFamily: 'Inter, sans-serif',
-								fontWeight: 800,
-								fontSize: '34px',
-								lineHeight: '1',
-								letterSpacing: '-0.02em',
-								color: '#E36414'
-							}}>
-								<span className="text-[#E36414]">$</span>{parseFloat(price) * quantity}
+									fontFamily: 'Inter, sans-serif',
+									fontWeight: 800,
+									fontSize: 30,
+									lineHeight: 1,
+									letterSpacing: '-0.02em',
+									color: '#006675',
+									fontVariantNumeric: 'tabular-nums',
+								}}
+							>
+								${total.toFixed(2)}
 							</span>
 						</div>
-
-						{/* Agregar Button */}
 						<button
 							onClick={handleAddToCart}
 							disabled={!storeOpen}
-							className="flex items-center justify-center transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed md:w-[190px] md:h-[54px]"
-							style={{
-								width: '146px',
-								height: '48px',
-								background: '#E36414',
-								borderRadius: '25px',
-								border: 'none',
-								outline: 'none',
-								boxShadow: '0 4px 12px rgba(227, 100, 20, 0.25)'
-							}}
+							className="flex-1 h-12 text-white font-semibold text-[15px] active:scale-[0.97] transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
+							style={{ background: '#006675', borderRadius: 9999 }}
 						>
-							<span style={{
-								fontFamily: 'Inter, sans-serif',
-								fontWeight: 600,
-								fontSize: '15px',
-								letterSpacing: '0.01em',
-								color: '#FFFFFF'
-							}}>
-								Agregar
-							</span>
+							Agregar al pedido
 						</button>
 					</div>
 				</div>

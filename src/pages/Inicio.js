@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useCartStore } from '../cartStore';
 import WelcomeUser from '../components/pc/WelcomeUser';
-import BrownButton from '../utils/OrangeButton';
+import PrimaryButton from '../utils/PrimaryButton';
 import PhoneInput from '../utils/PhoneInput';
 
 const Inicio = () => {
@@ -92,7 +92,7 @@ const Inicio = () => {
 	}
 
 	return (
-		<div className="min-h-screen bg-white flex flex-col justify-between">
+		<div className="min-h-screen flex flex-col justify-between">
 			{/* Max-width container for mobile - responsive */}
 			<div className="w-full sm:max-w-[480px] mx-auto min-h-screen flex flex-col justify-between">
 				<main className="flex-1 flex flex-col items-center justify-center px-6 relative">
@@ -100,7 +100,7 @@ const Inicio = () => {
 					{/* Title Text */}
 					<div className="mb-6 font-['Inter'] font-[800] text-[32px] leading-[38px] flex flex-col items-center justify-center text-center text-[#2C2C2C] z-10 w-full max-w-[314px]">
 						<span>
-							Ordena <span className="text-[#CE5C28]">mas rapido</span>
+							Ordena <span className="text-[#006675]">mas rapido</span>
 						</span>
 						<span>
 							tu cafe favorito
@@ -140,12 +140,12 @@ const Inicio = () => {
 
 								{/* Action Button */}
 								<div className="flex justify-center">
-									<BrownButton
+									<PrimaryButton
 										onClick={handleStart}
 										disabled={!phoneNumber || isProcessing}
 									>
 										{isProcessing ? 'Verificando...' : 'Comenzar'}
-									</BrownButton>
+									</PrimaryButton>
 								</div>
 							</>
 						) : (
@@ -156,7 +156,7 @@ const Inicio = () => {
 										placeholder="Tu nombre"
 										value={customerName}
 										onChange={(e) => setCustomerName(e.target.value)}
-										className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-gray-800 text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange transition-all placeholder-gray-300"
+										className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-gray-800 text-base focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary transition-all placeholder-gray-300"
 										autoFocus
 									/>
 								</div>
@@ -165,7 +165,7 @@ const Inicio = () => {
 								<button
 									onClick={handleRegisterAndStart}
 									disabled={!customerName || isProcessing}
-									className="w-full bg-brand-orange text-white text-lg font-medium py-4 rounded-xl hover:opacity-90 transition-all transform active:scale-[0.98] duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+									className="w-full bg-brand-primary text-white text-lg font-medium py-4 rounded-xl hover:opacity-90 transition-all transform active:scale-[0.98] duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
 								>
 									{isProcessing ? 'Registrando...' : 'Continuar'}
 								</button>

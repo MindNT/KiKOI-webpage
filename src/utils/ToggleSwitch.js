@@ -27,7 +27,7 @@ const ToggleSwitch = ({ defaultChecked = false, onToggle, className = "" }) => {
             style={{
                 width: '60px',
                 height: '30px',
-                background: checked ? '#34C759' : '#34C759', // Always green per mockup, or toggle it: checked ? '#34C759' : '#E5E5EA'
+                background: checked ? '#006675' : '#006675', // Always green per mockup, or toggle it: checked ? '#006675' : '#F5F5F7'
                 borderRadius: '25px',
                 border: 'none',
                 outline: 'none',

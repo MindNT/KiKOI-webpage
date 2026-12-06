@@ -1,179 +1,255 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { fetchDeliveryLocations } from '../../utils/nebulaApi';
+import { useOverlayRegistration } from '../../utils/useOverlayRegistration';
 
-const fraccionamientosData = {
-    "35": ["Ciudad Caucel. Int"],
-    "40": ["Sian Ka'an 1", "Sian Ka'an 2", "Sian Ka'an 3", "Sian Ka'an 4", "Caucel pueblo", "Herradura Sur", "Yaxnah", "Piedra Norte", "Paraiso 4", "Paraiso 5", "Paraiso 6"],
-    "45": ["Santa Fe"],
+const inputStyle = {
+	background: '#F5F5F7',
+	borderRadius: 14,
+	fontFamily: 'Inter',
+	fontSize: 14,
+	color: '#1D1D1F',
+};
+
+const labelStyle = {
+	fontFamily: 'Inter',
+	fontSize: 11,
+	fontWeight: 700,
+	letterSpacing: '0.06em',
+	textTransform: 'uppercase',
+	color: '#6E6E73',
+	margin: '0 0 6px',
 };
 
 const ModalDirection = ({ isOpen, onClose, onConfirm }) => {
-    const [selectedFracc, setSelectedFracc] = useState('');
-    const [cost, setCost] = useState(0);
+	useOverlayRegistration(isOpen);
+	const [locations, setLocations] = useState([]);
+	const [loadingLocations, setLoadingLocations] = useState(false);
+	const [locationsError, setLocationsError] = useState('');
+	const [reloadToken, setReloadToken] = useState(0);
+	const [selectedId, setSelectedId] = useState('');
+	const [formData, setFormData] = useState({
+		calle: '',
+		num: '',
+		cruzamientos: '',
+		referencias: '',
+		telefono: '',
+		quienRecibe: '',
+	});
 
-    const [formData, setFormData] = useState({
-        calle: '',
-        num: '',
-        cruzamientos: '',
-        referencias: '',
-        telefono: '',
-        quienRecibe: ''
-    });
+	const selectedLocation = useMemo(
+		() => locations.find(location => String(location.id) === String(selectedId)) || null,
+		[locations, selectedId]
+	);
+	const cost = Number(selectedLocation?.delivery_cost) || 0;
 
-    if (!isOpen) return null;
+	useEffect(() => {
+		if (!isOpen) return undefined;
 
-    const allFraccs = Object.values(fraccionamientosData).flat();
+		let active = true;
+		setLoadingLocations(true);
+		setLocationsError('');
 
-    const handleFraccChange = (e) => {
-        const val = e.target.value;
-        setSelectedFracc(val);
-        if (val === 'otro') {
-            setCost(60);
-        } else if (val !== '') {
-            let foundCost = 0;
-            for (const [c, list] of Object.entries(fraccionamientosData)) {
-                if (list.includes(val)) {
-                    foundCost = parseInt(c);
-                    break;
-                }
-            }
-            setCost(foundCost);
-        } else {
-            setCost(0);
-        }
-    };
+		fetchDeliveryLocations()
+			.then(list => {
+				if (!active) return;
+				setLocations(list);
+				setSelectedId(previous =>
+					list.some(location => String(location.id) === String(previous)) ? previous : ''
+				);
+			})
+			.catch(error => {
+				if (!active) return;
+				setLocations([]);
+				setSelectedId('');
+				setLocationsError(error?.message || 'No se pudieron cargar las ubicaciones de entrega.');
+			})
+			.finally(() => {
+				if (active) setLoadingLocations(false);
+			});
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
+		return () => {
+			active = false;
+		};
+	}, [isOpen, reloadToken]);
 
-    const handleSubmit = () => {
-        if (!selectedFracc) {
-            alert('Selecciona un fraccionamiento.');
-            return;
-        }
-        const { calle, num, cruzamientos, referencias, telefono, quienRecibe } = formData;
-        
-        const addressParts = [];
-        const fraccStr = selectedFracc === 'otro' ? 'Otro' : selectedFracc;
-        addressParts.push(`Fraccionamiento: ${fraccStr}`);
-        if (calle) addressParts.push(`Calle: ${calle.trim()}`);
-        if (num) addressParts.push(`Núm: ${num.trim()}`);
-        if (cruzamientos) addressParts.push(`Cruzamientos: ${cruzamientos.trim()}`);
-        if (referencias) addressParts.push(`Referencias: ${referencias.trim()}`);
-        if (telefono) addressParts.push(`Teléfono de entrega: ${telefono.trim()}`);
-        if (quienRecibe) addressParts.push(`Recibe: ${quienRecibe.trim()}`);
-        
-        const addressString = addressParts.join(', ');
-        
-        onConfirm(addressString, cost);
-    };
+	if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black bg-opacity-50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl relative" style={{ animation: 'slideUp 0.3s ease-out' }}>
-                <style>{`
-                    @keyframes slideUp {
-                        from { transform: translateY(20px); opacity: 0; }
-                        to { transform: translateY(0); opacity: 1; }
-                    }
-                `}</style>
+	const handleLocationChange = (event) => {
+		setSelectedId(event.target.value);
+	};
 
-                <h3 className="text-xl font-bold mb-4" style={{ fontFamily: 'Inter', color: '#2C2C2C' }}>
-                    Dirección de envío a domicilio
-                </h3>
+	const handleChange = (event) => {
+		setFormData(prev => ({ ...prev, [event.target.name]: event.target.value }));
+	};
 
-                <div className="mb-4">
-                    <label className="block mb-2 font-semibold text-sm" style={{ fontFamily: 'Inter', color: '#2C2C2C' }}>Fraccionamiento</label>
-                    <select
-                        value={selectedFracc}
-                        onChange={handleFraccChange}
-                        className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414] transition-colors"
-                        style={{ fontFamily: 'Inter' }}
-                    >
-                        <option value="">Selecciona uno...</option>
-                        {allFraccs.map(f => <option key={f} value={f}>{f}</option>)}
-                        <option value="otro">Otro</option>
-                    </select>
-                </div>
+	const handleSubmit = () => {
+		if (!selectedLocation) return;
 
-                {selectedFracc && (
-                    <div className="space-y-3" style={{ animation: 'fadeIn 0.3s ease-out' }}>
-                        <style>{`
-                            @keyframes fadeIn {
-                                from { opacity: 0; }
-                                to { opacity: 1; }
-                            }
-                        `}</style>
+		const { calle, num, cruzamientos, referencias, telefono, quienRecibe } = formData;
+		const addressParts = [`Zona de entrega: ${selectedLocation.name}`];
+		if (calle) addressParts.push(`Calle: ${calle.trim()}`);
+		if (num) addressParts.push(`Núm: ${num.trim()}`);
+		if (cruzamientos) addressParts.push(`Cruzamientos: ${cruzamientos.trim()}`);
+		if (referencias) addressParts.push(`Referencias: ${referencias.trim()}`);
+		if (telefono) addressParts.push(`Teléfono de entrega: ${telefono.trim()}`);
+		if (quienRecibe) addressParts.push(`Recibe: ${quienRecibe.trim()}`);
 
-                        {cost > 0 && (
-                            <div className="p-3 rounded-xl bg-[#FFF3ED] text-[#E36414] font-semibold text-sm text-center mb-4" style={{ fontFamily: 'Inter' }}>
-                                Costo de envío: ${cost} MXN
-                            </div>
-                        )}
+		onConfirm(addressParts.join(', '), selectedLocation);
+	};
 
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="col-span-2">
-                                <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Calle</label>
-                                <input type="text" name="calle" value={formData.calle} onChange={handleChange} placeholder="Nombre de calle" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                            </div>
-                            <div>
-                                <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Num</label>
-                                <input type="text" name="num" value={formData.num} onChange={handleChange} placeholder="Ej. 123" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                            </div>
-                        </div>
+	return (
+		<div className="fixed inset-0 z-[200] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.38)' }}>
+			<style>{`
+				@keyframes directionSheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+				.direction-sheet { animation: directionSheetIn 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+			`}</style>
 
-                        <div>
-                            <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Cruzamientos</label>
-                            <input type="text" name="cruzamientos" value={formData.cruzamientos} onChange={handleChange} placeholder="Ej. Entre calle 40 y 42" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                        </div>
+			<div
+				className="direction-sheet w-full max-w-[480px] flex flex-col"
+				style={{
+					maxHeight: '92vh',
+					background: '#FFFFFF',
+					borderTopLeftRadius: 28,
+					borderTopRightRadius: 28,
+					boxShadow: '0 -12px 40px rgba(0,0,0,0.14)',
+				}}
+			>
+				<div className="flex-shrink-0 px-6 pt-3 pb-2">
+					<div style={{ width: 40, height: 4, borderRadius: 9999, background: '#D2D2D7', margin: '0 auto 14px' }} />
+					<div className="flex items-center justify-between">
+						<h3 style={{ fontFamily: 'Inter', fontSize: 21, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-0.02em', margin: 0 }}>
+							Dirección de envío
+						</h3>
+						<button
+							onClick={onClose}
+							className="px-4 py-2 text-white font-semibold text-[13px] active:scale-95 transition-transform"
+							style={{ background: '#006675', borderRadius: 9999 }}
+						>
+							Regresar
+						</button>
+					</div>
+				</div>
 
-                        <div>
-                            <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Referencias</label>
-                            <input type="text" name="referencias" value={formData.referencias} onChange={handleChange} placeholder="Ej. Casa blanca con portón negro" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                        </div>
+				<div className="flex-1 overflow-y-auto px-6 pb-6">
+					<div className="mb-4">
+						<p style={labelStyle}>Ubicación de entrega</p>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Quien recibe</label>
-                                <input type="text" name="quienRecibe" value={formData.quienRecibe} onChange={handleChange} placeholder="Nombre completo" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                            </div>
-                            <div>
-                                <label className="block mb-1 text-xs font-semibold text-gray-600 uppercase">Teléfono de entrega</label>
-                                <input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} placeholder="10 dígitos" className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#E36414]" />
-                            </div>
-                        </div>
+						{loadingLocations ? (
+							<div className="space-y-2" aria-label="Cargando ubicaciones de entrega">
+								<style>{`
+									@keyframes locationSkeleton { from { opacity: 0.55; } to { opacity: 1; } }
+									.location-skeleton { animation: locationSkeleton 900ms ease-in-out infinite alternate; }
+								`}</style>
+								<div className="location-skeleton w-full h-12" style={{ background: '#F5F5F7', borderRadius: 14 }} />
+								<div className="location-skeleton w-2/3 h-3" style={{ background: '#F5F5F7', borderRadius: 9999 }} />
+							</div>
+						) : (
+							<>
+								<select
+									value={selectedId}
+									onChange={handleLocationChange}
+									disabled={!locations.length}
+									className="w-full h-12 px-4 outline-none disabled:opacity-60"
+									style={inputStyle}
+								>
+									<option value="">
+										{locations.length ? 'Selecciona tu ubicación...' : 'Sin ubicaciones disponibles'}
+									</option>
+									{locations.map(location => (
+										<option key={location.id} value={location.id}>{location.name}</option>
+									))}
+								</select>
 
-                        <div className="flex gap-3 mt-6">
-                            <button
-                                onClick={onClose}
-                                className="flex-1 py-3 rounded-full font-semibold border border-gray-200 text-gray-600 transition-colors hover:bg-gray-50"
-                                style={{ fontFamily: 'Inter' }}
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                onClick={handleSubmit}
-                                className="flex-1 py-3 rounded-full font-bold text-white transition-transform active:scale-95"
-                                style={{ fontFamily: 'Inter', background: '#E36414', boxShadow: '0 4px 14px rgba(227, 100, 20, 0.3)' }}
-                            >
-                                Confirmar
-                            </button>
-                        </div>
-                    </div>
-                )}
+								{locationsError && (
+									<div className="mt-3 p-3" style={{ background: '#F5F5F7', borderRadius: 14 }}>
+										<p style={{ fontFamily: 'Inter', fontSize: 12, color: '#1D1D1F', margin: '0 0 8px', lineHeight: 1.4 }}>
+											{locationsError}
+										</p>
+										<button
+											onClick={() => setReloadToken(token => token + 1)}
+											className="px-3 py-1.5 text-white font-semibold text-[12px] active:scale-95 transition-transform"
+											style={{ background: '#006675', borderRadius: 9999 }}
+										>
+											Reintentar
+										</button>
+									</div>
+								)}
 
-                {!selectedFracc && (
-                    <button
-                        onClick={onClose}
-                        className="w-full py-3 mt-4 rounded-full font-semibold border border-gray-200 text-gray-600 transition-colors hover:bg-gray-50"
-                        style={{ fontFamily: 'Inter' }}
-                    >
-                        Cancelar
-                    </button>
-                )}
-            </div>
-        </div>
-    );
+								{!locationsError && !locations.length && (
+									<p style={{ fontFamily: 'Inter', fontSize: 12, color: '#6E6E73', margin: '8px 0 0', lineHeight: 1.4 }}>
+										Aún no hay zonas de entrega configuradas.
+									</p>
+								)}
+							</>
+						)}
+					</div>
+
+					{selectedLocation && (
+						<div className="space-y-3">
+							<div className="py-3 px-4" style={{ background: '#F5F5F7', borderRadius: 16 }}>
+								<div className="flex items-center justify-between gap-3">
+									<div className="min-w-0">
+										<p style={{ ...labelStyle, margin: '0 0 2px' }}>Zona seleccionada</p>
+										<p style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>
+											{selectedLocation.name}
+										</p>
+										{selectedLocation.notes && (
+											<p style={{ fontFamily: 'Inter', fontSize: 12, color: '#6E6E73', margin: '3px 0 0', lineHeight: 1.35 }}>
+												{selectedLocation.notes}
+											</p>
+										)}
+									</div>
+									<p style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#006675', margin: 0, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+										${cost.toFixed(2)}
+									</p>
+								</div>
+							</div>
+
+							<div className="grid grid-cols-3 gap-3">
+								<div className="col-span-2">
+									<p style={labelStyle}>Calle</p>
+									<input type="text" name="calle" value={formData.calle} onChange={handleChange} placeholder="Nombre de calle" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+								</div>
+								<div>
+									<p style={labelStyle}>Núm</p>
+									<input type="text" name="num" value={formData.num} onChange={handleChange} placeholder="Ej. 123" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+								</div>
+							</div>
+
+							<div>
+								<p style={labelStyle}>Cruzamientos</p>
+								<input type="text" name="cruzamientos" value={formData.cruzamientos} onChange={handleChange} placeholder="Ej. Entre calle 40 y 42" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+							</div>
+
+							<div>
+								<p style={labelStyle}>Referencias</p>
+								<input type="text" name="referencias" value={formData.referencias} onChange={handleChange} placeholder="Ej. Casa blanca con portón negro" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+							</div>
+
+							<div className="grid grid-cols-2 gap-3">
+								<div>
+									<p style={labelStyle}>Quien recibe</p>
+									<input type="text" name="quienRecibe" value={formData.quienRecibe} onChange={handleChange} placeholder="Nombre completo" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+								</div>
+								<div>
+									<p style={labelStyle}>Teléfono de entrega</p>
+									<input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} placeholder="10 dígitos" className="w-full h-12 px-4 outline-none" style={inputStyle} />
+								</div>
+							</div>
+
+							<button
+								onClick={handleSubmit}
+								className="w-full py-3.5 mt-2 text-white font-semibold text-[15px] active:scale-[0.97] transition-transform"
+								style={{ background: '#006675', borderRadius: 9999 }}
+							>
+								Confirmar dirección
+							</button>
+						</div>
+					)}
+				</div>
+			</div>
+		</div>
+	);
 };
 
 export default ModalDirection;

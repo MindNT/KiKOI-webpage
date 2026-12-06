@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * DiscountTag - Eye-catching promo badge for items with apply_promotions = 1
- * Styled to complement the existing design (brown/orange palette) but with
+ * Styled to complement the existing blue KiKOI palette, with
  * a vivid accent that grabs attention.
  *
  * Props:
@@ -18,7 +18,7 @@ const DiscountTag = ({ className = '', style = {} }) => {
                 alignItems: 'center',
                 gap: '4px',
                 padding: '3px 8px 3px 6px',
-                background: '#E11D48',
+                background: '#006675',
                 borderRadius: '20px',
                 boxShadow: 'none',
                 ...style,

@@ -1,109 +1,73 @@
 import React from 'react';
-import CartQuantitySelector from '../../utils/CartQuantitySelector';
-import OrangeRounded from '../../utils/OrangeRounded';
 
 /**
- * ProductCardCart - Product card for shopping cart
- * Props:
- * - item: object { id, name, description, price, img, qty, atributo_1, atributo_2 }
- * - onIncrease: function
- * - onDecrease: function
- * - onDelete: function
+ * ProductCardCart - Artículo único dentro del carrito, sobre fondo azul sólido.
  */
-const ProductCardCart = ({ item, onIncrease, onDecrease, onDelete }) => {
-    return (
-        <div
-            className="p-4 mb-4 relative"
-            style={{
-                background: '#F6F6F6',
-                borderRadius: '15px'
-            }}
-        >
-            {/* Main Content Area */}
-            <div className="flex items-start gap-4">
-                {/* Left: Product Image */}
-                <div
-                    className="flex-shrink-0 flex items-center justify-center w-[70px] h-[90px] sm:w-[80px] sm:h-[100px]"
-                    style={{}}
-                >
-                    <img
-                        src={item.img}
-                        alt={item.name}
-                        className="w-full h-full object-contain drop-shadow"
-                    />
-                </div>
+const ProductCardCart = ({ item, onDelete }) => {
+	return (
+		<div className="p-4 mb-4" style={{ background: '#006675', borderRadius: 20 }}>
+			<div className="flex items-start gap-4">
+				<div
+					className="flex-shrink-0 flex items-center justify-center"
+					style={{ width: 76, height: 76, borderRadius: 18, background: 'rgba(255,255,255,0.22)' }}
+				>
+					<img src={item.img} alt={item.name} className="object-contain" style={{ width: '78%', height: '78%' }} />
+				</div>
 
-                {/* Right: Info and Actions */}
-                <div className="flex-1 flex flex-col justify-between pt-1">
-                    {/* Top Row: Title, Delete */}
-                    <div className="flex items-start justify-between">
-                        <h3
-                            className="pr-2"
-                            style={{
-                                fontFamily: 'Inter',
-                                fontStyle: 'normal',
-                                fontWeight: 700,
-                                fontSize: '16px',
-                                lineHeight: '19px',
-                                color: '#000000',
-                                marginBottom: '4px'
-                            }}
-                        >
-                            {item.name}
-                        </h3>
+				<div className="flex-1 min-w-0">
+					<div className="flex items-start justify-between gap-2">
+						<h3 style={{ fontFamily: 'Inter', fontSize: 16, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.2, margin: '0 0 4px' }}>
+							{item.name}
+						</h3>
+						<button
+							onClick={() => onDelete(item.cartItemId || item.id)}
+							className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full active:scale-95 transition-transform"
+							style={{ background: 'rgba(255,255,255,0.18)' }}
+							aria-label={`Eliminar ${item.name}`}
+						>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+							</svg>
+						</button>
+					</div>
 
-                        {/* Delete Button (Trash) positioned natively */}
-                        <div className="flex-shrink-0 cursor-pointer text-red-500" onClick={() => onDelete(item.cartItemId || item.id)}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM19 4H15.5L14.5 3H9.5L8.5 4H5V6H19V4Z" fill="#ff0000" />
-                            </svg>
-                        </div>
-                    </div>
+					{item.variants?.length > 0 && (
+						<div className="flex flex-wrap gap-1.5 mb-2">
+							{item.variants.map((variant, index) => (
+								<span
+									key={`${variant.category}-${variant.option}-${index}`}
+									className="px-2.5 py-1"
+									style={{ background: 'rgba(255,255,255,0.20)', color: '#FFFFFF', borderRadius: 9999, fontFamily: 'Inter', fontSize: 11, fontWeight: 600 }}
+								>
+									{variant.option}
+								</span>
+							))}
+						</div>
+					)}
 
-                    {/* Subtitle / Description */}
-                    <p
-                        className="mb-3 pr-8"
-                        style={{
-                            fontFamily: 'Inter',
-                            fontStyle: 'normal',
-                            fontWeight: 400,
-                            fontSize: '12px',
-                            lineHeight: '14px',
-                            color: '#969696'
-                        }}
-                    >
-                        {item.variants && item.variants.length > 0
-                            ? item.variants.map(v => v.option).join(' · ')
-                            : (item.description ? item.description : (item.atributo_1 || item.atributo_2 ? [item.atributo_1, item.atributo_2].filter(Boolean).join(', ') : 'Descripción del producto'))}
-                    </p>
-
-                    {/* Bottom Row: Price and Quantity */}
-                    <div className="flex items-center justify-between mt-auto">
-                        {/* Price */}
-                        <span
-                            style={{
-                                fontFamily: 'Inter',
-                                fontStyle: 'normal',
-                                fontWeight: 700,
-                                fontSize: '18px',
-                                lineHeight: '22px',
-                                color: '#535353'
-                            }}
-                        >
-                            ${item.price}
-                        </span>
-
-                        {/* Separated Quantity Selector */}
-                        <CartQuantitySelector
-                            quantity={item.qty}
-                            onIncrease={onIncrease}
-                            onDecrease={onDecrease}
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+					<div className="flex items-center justify-between gap-2">
+						{item.isReward ? (
+							<span className="flex items-baseline gap-2">
+								<span style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.75)', textDecoration: 'line-through', fontVariantNumeric: 'tabular-nums' }}>
+									${Number(item.rewardValue).toFixed(2)}
+								</span>
+								<span style={{ fontFamily: 'Inter', fontSize: 18, fontWeight: 800, color: '#FFFFFF' }}>
+									GRATIS
+								</span>
+							</span>
+						) : (
+							<span style={{ fontFamily: 'Inter', fontSize: 18, fontWeight: 800, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums' }}>
+								${Number(item.price).toFixed(2)}
+							</span>
+						)}
+						<span style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>
+							{item.isReward ? 'Regalo de membresía' : '1 artículo'}
+						</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
 };
 
 export default ProductCardCart;

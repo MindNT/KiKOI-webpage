@@ -2,20 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+/* KiKOI design tokens: azul KiKOI como único color de acento */
+:root {
+  --kikoi-primary: #006675;
+  --kikoi-teal: #006675;
+  --kikoi-carbon: #1D1D1F;
+  --kikoi-gray: #6E6E73;
+  --kikoi-surface: #F5F5F7;
+  --kikoi-glass: rgba(255, 255, 255, 0.85);
+  --kikoi-doodle: #E6F0F1;
+  --kikoi-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.04);
+  --kikoi-shadow-cta: 0 8px 30px rgba(0, 102, 117, 0.25);
+  --kikoi-radius-card: 20px;
+  --kikoi-radius-modal: 24px;
+  --kikoi-radius-sheet: 28px;
+  --kikoi-radius-btn: 14px;
+}
+
 html {
   font-size: 14px;
 }
 
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: #FFFFFF;
+  color: #1D1D1F;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+/* Utility: tabular nums for prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton screen base */
+.skeleton {
+  background: #F5F5F7;
+  border-radius: 14px;
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Tactile press */
+.pressable {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* Glassmorphism surface */
+.glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* Doodle background compartido: teal claro sólido, sin transparencias */
+.kikoi-doodle-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.kikoi-doodle-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(16, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+.kikoi-doodle-bg-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kikoi-doodle-bg-float {
+  width: 100%;
+  height: 100%;
+  animation: kikoiDoodleFloat 7s ease-in-out infinite;
+}
+@keyframes kikoiDoodleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@media (min-width: 768px) {
+  .kikoi-doodle-bg-grid {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+  }
 }

@@ -1,13 +1,13 @@
 import React from 'react';
 
-const OrangeRounded = ({ icon, onClick, className = "" }) => {
+const PrimaryIconButton = ({ icon, onClick, className = "" }) => {
     return (
         <button
             onClick={onClick}
             className={`
                 relative
                 w-[32px] h-[32px] sm:w-[40px] sm:h-[40px]
-                bg-[#FF5722]
+                bg-[#006675]
                 rounded-[25px]
                 flex items-center justify-center
                 transition-transform active:scale-95
@@ -25,4 +25,4 @@ const OrangeRounded = ({ icon, onClick, className = "" }) => {
     );
 };
 
-export default OrangeRounded;
+export default PrimaryIconButton;

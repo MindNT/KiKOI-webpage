@@ -11,7 +11,7 @@ import React from 'react';
 const QuantitySelector = ({ quantity, onIncrease, onDecrease, className = "" }) => {
     return (
         <div className={`flex items-center gap-3 ${className}`}>
-            {/* Decrease Button (Orange) */}
+            {/* Decrease Button */}
             <button
                 onClick={onDecrease}
                 disabled={quantity <= 1}
@@ -20,7 +20,7 @@ const QuantitySelector = ({ quantity, onIncrease, onDecrease, className = "" }) 
                 style={{
                     width: '32px',
                     height: '32px',
-                    background: '#E36414',
+                    background: '#006675',
                     borderRadius: '25px',
                     border: 'none',
                     outline: 'none'
@@ -57,14 +57,14 @@ const QuantitySelector = ({ quantity, onIncrease, onDecrease, className = "" }) 
                 </span>
             </div>
 
-            {/* Increase Button (Brown) */}
+            {/* Increase Button */}
             <button
                 onClick={onIncrease}
                 className="flex items-center justify-center transition-all duration-200 active:scale-90"
                 style={{
                     width: '32px',
                     height: '32px',
-                    background: '#CE5C28',
+                    background: '#006675',
                     borderRadius: '25px',
                     border: 'none',
                     outline: 'none'

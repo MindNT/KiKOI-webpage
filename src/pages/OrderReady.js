@@ -12,13 +12,13 @@ const OrderReady = () => {
     return (
         <div 
             className="w-full sm:max-w-[640px] mx-auto min-h-screen flex flex-col items-center justify-center px-8 text-center relative"
-            style={{ background: '#CE5C28' }}
+            style={{ background: '#006675' }}
         >
             {/* Animated or Static Icon */}
             <div className="mb-8 md:mb-12 flex items-center justify-center">
                 <div className="w-24 h-24 md:w-32 md:h-32 bg-white rounded-full flex items-center justify-center shadow-lg">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M20 6L9 17L4 12" stroke="#CE5C28" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M20 6L9 17L4 12" stroke="#006675" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                 </div>
             </div>
@@ -62,7 +62,7 @@ const OrderReady = () => {
                         fontFamily: 'Inter',
                         fontWeight: 700,
                         fontSize: 'clamp(16px, 2.5vw, 20px)',
-                        color: '#CE5C28',
+                        color: '#006675',
                         boxShadow: '0 4px 14px rgba(0, 0, 0, 0.1)'
                     }}
                 >

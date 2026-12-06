@@ -1,240 +1,301 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useLocation } from 'wouter';
-import WhiteRoundedReturn from '../../utils/WhiteRoundedReturn';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useCartStore } from '../../cartStore';
 
+const STATUS_PILL = { pending: 'Pendiente', in_progress: 'En preparación', completed: 'Listo' };
+
 const ModalSuccessMobile = ({ isOpen, orderData, customerName, onClose }) => {
-  const [, setLocation] = useLocation();
-  const [preparationMessage, setPreparationMessage] = useState('');
+	const [preparationMessage, setPreparationMessage] = useState('');
+	const orderEndTime = useCartStore(state => state.orderEndTime);
+	const orderStatus = useCartStore(state => state.orderStatus) || 'pending';
+	const isGuest = useCartStore(state => state.isGuest);
+	const [timeLeft, setTimeLeft] = useState(null);
+	const successNotified = useCartStore(state => state.successNotified);
+	const setSuccessNotified = useCartStore(state => state.setSuccessNotified);
 
-  const orderEndTime = useCartStore(state => state.orderEndTime);
-  const setOrderEndTime = useCartStore(state => state.setOrderEndTime);
+	const buildWhatsAppText = useCallback(() => {
+		const itemsText = orderData?.cartItems
+			? orderData.cartItems.map(item => {
+				const variants = item.variants?.length
+					? ` (${item.variants.map(variant => variant.option).join(' · ')})`
+					: '';
+				const unitPrice = item.finalPrice || item.price;
+				return `- ${item.qty}x ${item.name}${variants} ($${(unitPrice * item.qty).toFixed(2)})`;
+			}).join('\n')
+			: '';
+		const address = orderData?.addressString
+			? orderData.addressString.split(', ').map(part => `- ${part}`).join('\n')
+			: '';
+		const customerLine = isGuest
+			? ''
+			: `*Nombre:* ${customerName}\n*Teléfono:* ${orderData?.phoneNumber}\n`;
+		return `*NUEVO PEDIDO A DOMICILIO* 🛵\n\n*Código de Orden:* ${orderData?.orderCode}\n${customerLine}\n*Detalles del pedido:*\n${itemsText}\n\n*Costo de Envío:* $${(orderData?.envioCost || 0).toFixed(2)}\n*Total a Pagar:* $${(orderData?.totalAmount || 0).toFixed(2)}\n\n*Dirección de Entrega:*\n${address}`;
+	}, [orderData, customerName, isGuest]);
 
-  // Timer states
-  const [timeLeft, setTimeLeft] = useState(null); // in seconds
-  const timerRef = useRef(null);
-  const hasPlayedAudio = useRef(false);
+	useEffect(() => {
+		if (!isOpen || successNotified) return undefined;
 
-  useEffect(() => {
-    if (isOpen) {
-      // Solo iniciar el proceso si es la primera vez que se abre el modal para este pedido
-      if (!hasPlayedAudio.current) {
-        // Play notification sound
-        const audio = new Audio(`${process.env.PUBLIC_URL}/sounds/new-notification-022-370046.mp3`);
-        audio.play().catch(error => console.log('Error playing sound:', error));
-        hasPlayedAudio.current = true;
+		const audio = new Audio(`${process.env.PUBLIC_URL}/sounds/new-notification-022-370046.mp3`);
+		audio.play().catch(error => console.log('Error playing sound:', error));
+		setSuccessNotified(true);
 
-        // Auto-open WhatsApp if Domicilio
-        if (orderData?.orderType === 'Domicilio') {
-          setTimeout(() => {
-            const itemsText = orderData.cartItems ? orderData.cartItems.map(item => {
-              const vText = item.variants && item.variants.length > 0 ? ` (${item.variants.map(v => v.option).join(' · ')})` : '';
-              const unitPrice = item.finalPrice || item.price;
-              return `- ${item.qty}x ${item.name}${vText} ($${(unitPrice * item.qty).toFixed(2)})`;
-            }).join('\n') : '';
-            const addressFormatted = orderData.addressString ? '- ' + orderData.addressString.split(', ').join('\n- ') : '';
-            const rawText = `*NUEVO PEDIDO A DOMICILIO* 🛵\n\n*Código de Orden:* ${orderData.orderCode}\n*Nombre:* ${customerName}\n*Teléfono:* ${orderData.phoneNumber}\n\n*Detalles del pedido:*\n${itemsText}\n\n*Costo de Envío:* $${orderData.envioCost ? orderData.envioCost.toFixed(2) : '0.00'}\n*Total a Pagar:* $${orderData.totalAmount ? orderData.totalAmount.toFixed(2) : '0.00'}\n\n*Dirección de Entrega:*\n${addressFormatted}`;
-            window.open(`https://wa.me/529991779519?text=${encodeURIComponent(rawText)}`, '_blank');
-          }, 500); // Pequeño delay para asegurar que el modal se renderice antes de saltar
-        }
+		if (orderData?.orderType === 'Domicilio') {
+			setTimeout(() => {
+				window.open(`https://wa.me/529991779519?text=${encodeURIComponent(buildWhatsAppText())}`, '_blank');
+			}, 500);
+		}
 
-        // Fetch preparation time
-        fetch('https://kikoi-management.mindnt.com.mx/settings/preparation-time')
-          .then(response => response.json())
-          .then(data => {
-            if (data.status === 'success') {
-              const prepMinutes = parseInt(data.data.preparation_time, 10) || 15; // default 15
-              setOrderEndTime(Date.now() + prepMinutes * 60 * 1000);
-              setPreparationMessage(data.data.message);
-            }
-          })
-          .catch(error => {
-            console.error('Error fetching preparation time:', error);
-            setPreparationMessage('Tu pedido está siendo preparado en KiKOI.');
-            setOrderEndTime(Date.now() + 15 * 60 * 1000); // Default fallback
-          });
-      }
-    } else {
-      // Reiniciar flag cuando el modal se cierra para siguientes pedidos
-      hasPlayedAudio.current = false;
-      if (timerRef.current) clearInterval(timerRef.current);
-      setTimeLeft(null);
-    }
-  }, [isOpen, setOrderEndTime, orderData, customerName]);
+		// El reloj no arranca aquí: empieza cuando la tienda acepta el pedido (ver syncActiveOrder).
+		fetch('https://kikoi-management.mindnt.com.mx/settings/preparation-time')
+			.then(response => response.json())
+			.then(data => {
+				if (data.status === 'success' && data.data?.message) setPreparationMessage(data.data.message);
+			})
+			.catch(error => console.error('Error fetching preparation time:', error));
 
-  // Actualizar el estado local cada segundo leyendo del tiempo final global
-  useEffect(() => {
-    if (!isOpen || !orderEndTime) return;
+		return undefined;
+	}, [isOpen, successNotified, orderData, setSuccessNotified, buildWhatsAppText]);
 
-    const computeTimeLeft = () => {
-      const remaining = Math.floor((orderEndTime - Date.now()) / 1000);
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        clearInterval(timerRef.current);
-      } else {
-        setTimeLeft(remaining);
-      }
-    };
+	const counting = orderStatus === 'in_progress' && Boolean(orderEndTime);
 
-    computeTimeLeft();
-    timerRef.current = setInterval(computeTimeLeft, 1000);
+	useEffect(() => {
+		if (!isOpen || !counting) {
+			setTimeLeft(null);
+			return undefined;
+		}
 
-    return () => clearInterval(timerRef.current);
-  }, [isOpen, orderEndTime, setLocation, onClose]);
+		const computeTimeLeft = () => {
+			setTimeLeft(Math.max(0, Math.floor((orderEndTime - Date.now()) / 1000)));
+		};
 
+		computeTimeLeft();
+		const intervalId = setInterval(computeTimeLeft, 1000);
+		return () => clearInterval(intervalId);
+	}, [isOpen, counting, orderEndTime]);
 
-  const handleReturnToMenu = () => {
-    onClose();
-    setLocation('/menu');
-  };
+	// “Regresar” solo cierra esta vista. No fuerza navegación: al cerrar, el
+	// usuario vuelve exactamente a la pantalla que tenía detrás (menú, wallet,
+	// membresía, etc.) y el indicador del pedido queda visible.
+	const handleClose = () => {
+		onClose();
+	};
 
-  if (!isOpen) return null;
+	if (!isOpen) return null;
 
-  // Format time mm:ss
-  const formatTime = (seconds) => {
-    if (seconds === null) return "00:00";
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+	const formatTime = (seconds) => {
+		if (seconds === null) return '00:00';
+		const minutes = Math.floor(seconds / 60);
+		const rest = seconds % 60;
+		return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+	};
 
-  return (
-    <div className="fixed inset-0 z-[200] bg-white flex flex-col">
-      <div className="w-full sm:max-w-[480px] mx-auto h-full flex flex-col overflow-hidden bg-white">
+	// El total de Nebula (`total_amount`) es para el POS; el cliente ve solo
+	// subtotal + envío, que PaymentScreen guarda en `totalAmount`.
+	const totalAmount = Number(orderData?.totalAmount ?? 0);
 
-        {/* Header - Full screen orange top */}
-        <div
-          className="flex-shrink-0 relative rounded-b-3xl pt-6 pb-8"
-          style={{ background: '#CE5C28' }}
-        >
-          <div className="px-6 mb-4">
-            <WhiteRoundedReturn onClick={handleReturnToMenu} />
-          </div>
+	return (
+		<div className="fixed inset-0 z-[200]" style={{ background: '#006675' }}>
+			<div
+				className="w-full sm:max-w-[480px] mx-auto h-full flex flex-col px-6 pt-6 pb-6"
+				style={{ color: '#FFFFFF' }}
+			>
+				<div className="flex items-center justify-between">
+					<button
+						onClick={handleClose}
+						className="flex items-center gap-2 px-4 py-2 font-semibold text-[13px] active:scale-95 transition-transform"
+						style={{ background: 'rgba(255,255,255,0.22)', color: '#FFFFFF', borderRadius: 9999 }}
+					>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+							<path d="M15 18l-6-6 6-6" />
+						</svg>
+						Regresar
+					</button>
+					<span
+						className="px-3 py-1.5 font-bold text-[10px] uppercase"
+						style={{ background: 'rgba(255,255,255,0.22)', borderRadius: 9999, letterSpacing: '0.06em' }}
+					>
+						{STATUS_PILL[orderStatus] || 'Pendiente'}
+					</span>
+				</div>
 
-          <div className="text-center px-6">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-[#CE5C28]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h2 style={{ fontFamily: 'Inter', fontSize: '24px', fontWeight: 700, marginBottom: '8px', color: '#FFFFFF' }}>
-              Pedido confirmado
-            </h2>
-            <p style={{ fontFamily: 'Inter', fontSize: '16px', lineHeight: '1.6', color: 'rgba(255, 255, 255, 0.9)' }}>
-              {customerName ? `Gracias ${customerName}` : 'Gracias'}<br />
-            </p>
-          </div>
-        </div>
+				<div className="flex-1 overflow-y-auto mt-5 pb-2">
+					<div className="text-center">
+						<div
+							className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
+							style={{ background: 'rgba(255,255,255,0.22)' }}
+						>
+							<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M5 13l4 4L19 7" />
+							</svg>
+						</div>
+						<h2 style={{ fontFamily: 'Inter', fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', margin: '16px 0 6px' }}>
+							¡Orden confirmada!
+						</h2>
+						<p style={{ fontFamily: 'Inter', fontSize: 14, color: 'rgba(255,255,255,0.9)', lineHeight: 1.4, margin: 0 }}>
+							{orderData?.paidWithPoints
+								? `Pagaste con ${orderData?.pointsRedeemed ?? 0} KiKOI Points. Muestra este código en barra para recoger tu pedido.`
+								: 'Muestra este código en barra para pagar y recoger tu pedido.'}
+						</p>
+						{customerName && !isGuest && (
+							<p style={{ fontFamily: 'Inter', fontSize: 13, color: 'rgba(255,255,255,0.85)', margin: '6px 0 0' }}>
+								Gracias, {customerName}
+							</p>
+						)}
+					</div>
 
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto px-6 pb-6 pt-6">
+					<div
+						className="w-full py-7 mt-6 rounded-[28px] text-center"
+						style={{ background: 'rgba(255,255,255,0.18)' }}
+					>
+						<p
+							style={{
+								fontFamily: 'Inter',
+								fontSize: 11,
+								fontWeight: 700,
+								letterSpacing: '0.12em',
+								color: 'rgba(255,255,255,0.85)',
+								margin: '0 0 10px',
+							}}
+						>
+							CÓDIGO DE ORDEN
+						</p>
+						<p
+							style={{
+								fontFamily: 'Inter',
+								fontSize: 42,
+								fontWeight: 800,
+								letterSpacing: '0.04em',
+								lineHeight: 1.1,
+								margin: 0,
+								wordBreak: 'break-all',
+							}}
+						>
+							{orderData?.orderCode}
+						</p>
+						{orderData?.saleId && (
+							<p style={{ fontFamily: 'Inter', fontSize: 11, color: 'rgba(255,255,255,0.82)', margin: '10px 0 0' }}>
+								Folio Nebula: {orderData.saleId}
+							</p>
+						)}
+					</div>
 
-          {/* WhatsApp Button for Domicilio */}
-          {orderData?.orderType === 'Domicilio' && (
-            <div className="bg-[#FFF3ED] rounded-2xl p-5 mb-6 text-center border border-[#E36414]">
-              <h3 style={{ fontFamily: 'Inter', fontSize: '18px', fontWeight: 700, color: '#E36414', marginBottom: '8px' }}>
-                ¡Último paso!
-              </h3>
-              <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#535353', marginBottom: '16px', lineHeight: '1.4' }}>
-                Se abrirá tu WhatsApp automáticamente para enviar el pedido. En caso de que no inicie en automático, da clic en el botón de abajo.
-              </p>
-              <button
-                onClick={() => {
-                  const itemsText = orderData.cartItems ? orderData.cartItems.map(item => {
-                    const vText = item.variants && item.variants.length > 0 ? ` (${item.variants.map(v => v.option).join(' · ')})` : '';
-                    const unitPrice = item.finalPrice || item.price;
-                    return `- ${item.qty}x ${item.name}${vText} ($${(unitPrice * item.qty).toFixed(2)})`;
-                  }).join('\n') : '';
-                  const addressFormatted = orderData.addressString ? '- ' + orderData.addressString.split(', ').join('\n- ') : '';
-                  const rawText = `*NUEVO PEDIDO A DOMICILIO* 🛵\n\n*Código de Orden:* ${orderData.orderCode}\n*Nombre:* ${customerName}\n*Teléfono:* ${orderData.phoneNumber}\n\n*Detalles del pedido:*\n${itemsText}\n\n*Costo de Envío:* $${orderData.envioCost ? orderData.envioCost.toFixed(2) : '0.00'}\n*Total a Pagar:* $${orderData.totalAmount ? orderData.totalAmount.toFixed(2) : '0.00'}\n\n*Dirección de Entrega:*\n${addressFormatted}`;
-                  window.open(`https://wa.me/529991779519?text=${encodeURIComponent(rawText)}`, '_blank');
-                }}
-                className="w-full py-3 rounded-full text-white font-bold transition-all active:scale-95 flex items-center justify-center gap-2"
-                style={{ background: '#25D366', boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)' }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.031 22c-1.635 0-3.197-.42-4.577-1.196l-5.423 1.423 1.455-5.289c-.846-1.427-1.294-3.08-1.294-4.808 0-5.467 4.48-9.946 9.949-9.946 5.466 0 9.946 4.479 9.946 9.946s-4.48 9.946-9.946 9.946z"/>
-                </svg>
-                Enviar a WhatsApp
-              </button>
-            </div>
-          )}
+					<div className="mt-4 p-5 rounded-[24px]" style={{ background: 'rgba(255,255,255,0.16)' }}>
+						<div className="flex items-center justify-between gap-3">
+							<div>
+								<p style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.88)', margin: '0 0 4px' }}>
+									{orderStatus === 'pending' ? 'Esperando confirmación' : orderStatus === 'completed' ? 'Pedido listo' : 'Tiempo estimado de preparación'}
+								</p>
+								<p style={{ fontFamily: 'Inter', fontSize: 13, color: 'rgba(255,255,255,0.85)', lineHeight: 1.4, margin: 0 }}>
+									{orderStatus === 'pending'
+										? 'La tienda confirmará tu pedido en breve. El tiempo empieza a contar cuando lo acepten.'
+										: orderStatus === 'completed'
+											? 'Tu pedido está listo para recoger.'
+											: (preparationMessage || 'Estamos preparando tu orden con dedicación.')}
+								</p>
+							</div>
+							<span
+								style={{
+									fontFamily: 'Inter',
+									fontSize: 30,
+									fontWeight: 800,
+									letterSpacing: '0.05em',
+									color: '#FFFFFF',
+									fontVariantNumeric: 'tabular-nums',
+								}}
+							>
+								{counting ? formatTime(timeLeft) : '--:--'}
+							</span>
+						</div>
+					</div>
 
-          {/* Main Countdown Timer */}
-          <div className="text-center mb-6">
-            <h3 style={{ fontFamily: 'Inter', fontSize: '16px', fontWeight: 600, color: '#2C2C2C', marginBottom: '8px' }}>
-              Tiempo estimado de preparación
-            </h3>
-            <div
-              className="py-4 rounded-2xl flex items-center justify-center"
-              style={{ background: '#F5F5F5' }}
-            >
-              <span style={{ fontFamily: 'Inter', fontSize: '40px', fontWeight: 700, color: '#CE5C28', letterSpacing: '0.05em' }}>
-                {formatTime(timeLeft)}
-              </span>
-            </div>
-            <p className="mt-3" style={{ fontFamily: 'Inter', fontSize: '14px', color: '#535353', lineHeight: '1.5' }}>
-              {preparationMessage || 'Estamos preparando tu orden con dedicación.'}
-            </p>
-          </div>
+					<div className="mt-4 p-5 rounded-[24px] text-center" style={{ background: 'rgba(255,255,255,0.16)' }}>
+						<p style={{ fontFamily: 'Inter', fontSize: 30, fontWeight: 800, color: '#FFFFFF', lineHeight: 1, margin: '0 0 6px', fontVariantNumeric: 'tabular-nums' }}>
+							${totalAmount.toFixed(2)}
+						</p>
+						<p style={{ fontFamily: 'Inter', fontSize: 13, color: 'rgba(255,255,255,0.88)', margin: 0 }}>
+							{orderData?.cartItems?.length || 0} artículos en tu pedido
+						</p>
+					</div>
 
-          {/* Order code */}
-          <div className="text-center mb-6">
-            <div className="bg-gray-100 rounded-2xl p-5 mb-2">
-              <div style={{ fontFamily: 'Inter', fontSize: '12px', color: '#6B7280', marginBottom: '4px' }}>Código de orden</div>
-              <div style={{ fontFamily: 'monospace', fontSize: '24px', fontWeight: 700, color: '#2C2C2C', letterSpacing: '0.05em' }}>
-                {orderData?.orderCode || 'XXXXXXXX'}
-              </div>
-            </div>
-          </div>
+					{orderData?.orderType === 'Domicilio' && (
+						<div className="mt-4 p-5 rounded-[24px]" style={{ background: 'rgba(255,255,255,0.16)' }}>
+							<h3 style={{ fontFamily: 'Inter', fontSize: 16, fontWeight: 700, color: '#FFFFFF', margin: '0 0 6px' }}>
+								Último paso
+							</h3>
+							<p style={{ fontFamily: 'Inter', fontSize: 13, color: 'rgba(255,255,255,0.88)', lineHeight: 1.45, margin: '0 0 14px' }}>
+								Se abrió WhatsApp para enviar tu pedido. Si no inició, usa el botón de abajo.
+							</p>
+							<button
+								onClick={() => window.open(`https://wa.me/529991779519?text=${encodeURIComponent(buildWhatsAppText())}`, '_blank')}
+								className="w-full py-3 font-semibold text-[14px] active:scale-[0.97] transition-transform"
+								style={{ background: '#FFFFFF', color: '#006675', borderRadius: 9999 }}
+							>
+								Enviar a WhatsApp
+							</button>
+						</div>
+					)}
 
-          {/* Quick summary */}
-          <div className="bg-gray-50 rounded-2xl p-5 mb-6">
-            <div className="text-center">
-              <div style={{ fontFamily: 'Inter', fontSize: '30px', fontWeight: 700, color: '#2C2C2C', marginBottom: '4px' }}>
-                ${orderData?.totalAmount || orderData?.total_amountOrder || 0}
-              </div>
-              <div style={{ fontFamily: 'Inter', fontSize: '14px', color: '#6B7280', marginBottom: '8px' }}>
-                {orderData?.totalItems || orderData?.itemsOrder?.length || 0} productos • {orderData?.itemsCount || 0} artículos
-              </div>
-            </div>
-          </div>
+					{orderData?.ticketUrl && (
+						<button
+							onClick={() => window.open(orderData.ticketUrl, '_blank')}
+							className="w-full py-3.5 mt-4 font-semibold text-[14px] active:scale-[0.97] transition-transform"
+							style={{ background: '#FFFFFF', color: '#006675', borderRadius: 9999 }}
+						>
+							Ver ticket
+						</button>
+					)}
 
-          {/* Products list */}
-          <div className="mb-6">
-            <div style={{ fontFamily: 'Inter', fontSize: '16px', fontWeight: 600, color: '#2C2C2C', marginBottom: '12px' }}>Tu pedido</div>
-            {orderData?.cartItems && orderData.cartItems.length > 0 ? (
-              <div className="space-y-3">
-                {orderData.cartItems.map((item, index) => (
-                  <div key={index} className="flex items-center justify-between bg-white rounded-xl p-4 border border-gray-100">
-                    <div className="flex items-center space-x-3">
-                      <div className="min-w-0 flex-1">
-                        <div style={{ fontFamily: 'Inter', fontSize: '14px', fontWeight: 500, color: '#2C2C2C', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
-                        {item.variants && item.variants.length > 0 && (
-                          <div style={{ fontFamily: 'Inter', fontSize: '11px', color: '#969696', marginTop: '2px', marginBottom: '2px' }}>
-                            {item.variants.map(v => v.option).join(' · ')}
-                          </div>
-                        )}
-                        <div style={{ fontFamily: 'Inter', fontSize: '12px', color: '#6B7280' }}>${item.finalPrice || item.price} c/u</div>
-                      </div>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <div style={{ fontFamily: 'Inter', fontSize: '14px', fontWeight: 600, color: '#2C2C2C' }}>x{item.qty}</div>
-                      <div style={{ fontFamily: 'Inter', fontSize: '14px', fontWeight: 700, color: '#E36414' }}>${((item.finalPrice || item.price) * item.qty).toFixed(2)}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="bg-gray-50 rounded-2xl p-5 text-center" style={{ fontFamily: 'Inter', fontSize: '14px', color: '#6B7280' }}>
-                Detalles del pedido
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+					<h3 style={{ fontFamily: 'Inter', fontSize: 16, fontWeight: 700, color: '#FFFFFF', margin: '24px 0 12px' }}>
+						Tu pedido
+					</h3>
+					{orderData?.cartItems?.length ? (
+						<div className="space-y-3">
+							{orderData.cartItems.map((item, index) => (
+								<div
+									key={`${item.cartItemId || item.id}-${index}`}
+									className="p-4 flex items-center justify-between gap-3"
+									style={{ background: 'rgba(255,255,255,0.16)', borderRadius: 18 }}
+								>
+									<div className="min-w-0">
+										<p style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 600, color: '#FFFFFF', margin: '0 0 2px' }}>
+											{item.name}
+										</p>
+										{item.variants?.length > 0 && (
+											<p style={{ fontFamily: 'Inter', fontSize: 11, color: 'rgba(255,255,255,0.82)', margin: '0 0 2px' }}>
+												{item.variants.map(variant => variant.option).join(' · ')}
+											</p>
+										)}
+										<p style={{ fontFamily: 'Inter', fontSize: 12, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
+											${Number(item.finalPrice || item.price).toFixed(2)} c/u
+										</p>
+									</div>
+									<div className="text-right flex-shrink-0">
+										<p style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: 700, color: '#FFFFFF', margin: '0 0 2px' }}>
+											x{item.qty}
+										</p>
+										<p style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 800, color: '#FFFFFF', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+											${(Number(item.finalPrice || item.price) * item.qty).toFixed(2)}
+										</p>
+									</div>
+								</div>
+							))}
+						</div>
+					) : (
+						<div className="p-5 text-center" style={{ background: 'rgba(255,255,255,0.16)', borderRadius: 18 }}>
+							<p style={{ fontFamily: 'Inter', fontSize: 13, color: '#FFFFFF', margin: 0 }}>Detalles del pedido</p>
+						</div>
+					)}
+				</div>
+
+				<button
+					onClick={handleClose}
+					className="w-full h-12 mt-3 font-semibold text-[15px] active:scale-[0.97] transition-transform"
+					style={{ background: '#FFFFFF', color: '#006675', borderRadius: 9999 }}
+				>
+					Entendido
+				</button>
+			</div>
+		</div>
+	);
 };
 
 export default ModalSuccessMobile;

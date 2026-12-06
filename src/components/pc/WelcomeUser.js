@@ -20,7 +20,7 @@ const WelcomeUser = ({ customerName, onComplete }) => {
     return (
         <div
             className="min-h-screen flex items-center justify-center"
-            style={{ backgroundColor: '#E36414' }}
+            style={{ backgroundColor: '#006675' }}
         >
             {/* Welcome Message */}
             <div className="text-center animate-pulse px-6">

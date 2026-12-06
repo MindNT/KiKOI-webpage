@@ -1,81 +1,53 @@
 import React from 'react';
 
 /**
- * CartQuantitySelector - Separated buttons style for the cart
- * Props:
- * - quantity: number
- * - onIncrease: function
- * - onDecrease: function
- * - className: string (optional)
+ * CartQuantitySelector - Controles transparentes sobre la tarjeta azul del carrito.
  */
-const CartQuantitySelector = ({ quantity, onIncrease, onDecrease, className = "" }) => {
-    return (
-        <div className={`flex items-center gap-2 ${className}`}>
-            {/* Decrease Button */}
-            <button
-                onClick={onDecrease}
-                disabled={quantity <= 1}
-                className={`flex items-center justify-center transition-all duration-200 ${quantity <= 1 ? 'opacity-50 cursor-not-allowed' : 'active:scale-90'}`}
-                style={{
-                    width: '32px',
-                    height: '32px',
-                    background: '#E36414',
-                    borderRadius: '25px',
-                    border: 'none',
-                    outline: 'none'
-                }}
-            >
-                {/* Minus Icon */}
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M5 10H15" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </button>
+const CartQuantitySelector = ({ quantity, onIncrease, onDecrease, className = '' }) => {
+	return (
+		<div className={`flex items-center gap-1.5 ${className}`}>
+			<button
+				onClick={onDecrease}
+				disabled={quantity <= 1}
+				className="w-8 h-8 flex items-center justify-center rounded-full active:scale-90 transition-transform disabled:opacity-40"
+				style={{ background: 'rgba(255,255,255,0.18)', border: 'none' }}
+				aria-label="Restar"
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round">
+					<path d="M5 12h14" />
+				</svg>
+			</button>
 
-            {/* Quantity Display */}
-            <div
-                className="flex items-center justify-center bg-white"
-                style={{
-                    width: '67px',
-                    height: '32px',
-                    borderRadius: '25px'
-                }}
-            >
-                <span
-                    style={{
-                        fontFamily: 'Inter',
-                        fontStyle: 'normal',
-                        fontWeight: 400,
-                        fontSize: '14px',
-                        lineHeight: '17px',
-                        color: '#9E492B',
-                        textAlign: 'center'
-                    }}
-                >
-                    {quantity}
-                </span>
-            </div>
+			<span
+				className="flex items-center justify-center"
+				style={{
+					minWidth: 44,
+					height: 32,
+					padding: '0 10px',
+					borderRadius: 9999,
+					background: 'rgba(255,255,255,0.14)',
+					fontFamily: 'Inter',
+					fontWeight: 700,
+					fontSize: 14,
+					color: '#FFFFFF',
+					fontVariantNumeric: 'tabular-nums',
+				}}
+			>
+				{quantity}
+			</span>
 
-            {/* Increase Button */}
-            <button
-                onClick={onIncrease}
-                className="flex items-center justify-center transition-all duration-200 active:scale-90"
-                style={{
-                    width: '32px',
-                    height: '32px',
-                    background: '#E36414',
-                    borderRadius: '25px',
-                    border: 'none',
-                    outline: 'none'
-                }}
-            >
-                {/* Plus Icon */}
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 5V15" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M5 10H15" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </button>
-        </div>
-    );
+			<button
+				onClick={onIncrease}
+				className="w-8 h-8 flex items-center justify-center rounded-full active:scale-90 transition-transform"
+				style={{ background: 'rgba(255,255,255,0.18)', border: 'none' }}
+				aria-label="Sumar"
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round">
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+			</button>
+		</div>
+	);
 };
 
 export default CartQuantitySelector;

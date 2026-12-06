@@ -1,34 +1,21 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useLocation } from 'wouter';
 import Footer from '../components/pc/Footer';
 import Billingcar from '../components/pc/Billingcar';
 import ProductCardMenu from '../components/pc/ProductCardMenu';
-import ModalSuccessMobile from '../components/pc/ModalSuccessMobile';
-import DynamicIslandTimer from '../components/pc/DynamicIslandTimer';
-import BrownButton from '../utils/OrangeButton';
-import BrownRounded from '../utils/OrangeCircle';
-import OrangeRounded from '../utils/OrangeRounded';
-import SearchBar from '../utils/searchbar';
-import CarouselTag, { PROMOS_CATEGORY_ID } from '../components/pc/CarouselTag';
+import PrimaryButton from '../utils/PrimaryButton';
+import PrimaryRounded from '../utils/PrimaryRounded';
+import PrimaryIconButton from '../utils/PrimaryIconButton';
+import Posters from '../components/pc/Posters';
+import PopularCard from '../components/pc/PopularCard';
+import ProductDetailModal from '../components/pc/ProductDetailModal';
+import { PROMOS_CATEGORY_ID } from '../components/pc/CarouselTag';
+import { fetchMasVendidos, prepareProductForDetail } from '../utils/nebulaApi';
 import InstallPWA from '../utils/InstallPWA';
 import ModalVariants from '../components/pc/ModalVariants';
+import EstelaresModal from '../components/pc/EstelaresModal';
 import { useCartStore } from '../cartStore';
 import { Toaster, toast } from 'sonner';
-
-// Función para formatear URLs de Google Drive
-const formatGoogleDriveUrl = (url) => {
-	if (!url) return '';
-	let fileId = '';
-	const fileIdMatch = url.match(/\/d\/(.*?)(\/|$|\?)/);
-	if (fileIdMatch) {
-		fileId = fileIdMatch[1];
-	}
-	const ucMatch = url.match(/id=(.*?)($|&)/);
-	if (ucMatch) {
-		fileId = ucMatch[1];
-	}
-	if (!fileId) return url;
-	return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
-};
 
 const addToCart = (item) => {
 	useCartStore.getState().addToCart(item);
@@ -44,12 +31,12 @@ const addToCart = (item) => {
 			duration: 2000,
 			icon: false,
 			style: {
-				background: '#CE5C28',
+				background: '#006675',
 				color: 'rgba(255,255,255,0.95)',
 				fontFamily: 'Inter, sans-serif',
 				borderRadius: '12px',
 				border: 'none',
-				boxShadow: '0 4px 16px rgba(206,92,40,0.4)',
+				boxShadow: '0 4px 16px rgba(0, 102, 117,0.4)',
 				alignItems: 'flex-start',
 			},
 		}
@@ -57,6 +44,7 @@ const addToCart = (item) => {
 };
 
 const Menu = () => {
+	const [, setLocation] = useLocation();
 	const [categories, setCategories] = useState([]);
 	const [menuItems, setMenuItems] = useState([]);
 	const [selectedCategoryId, setSelectedCategoryId] = useState(PROMOS_CATEGORY_ID);
@@ -64,6 +52,12 @@ const Menu = () => {
 	const [searchTerm, setSearchTerm] = useState('');
 	const [isMobile, setIsMobile] = useState(false);
 	const [selectedItemForVariants, setSelectedItemForVariants] = useState(null);
+	const [showEstelares, setShowEstelares] = useState(false);
+	const [footerActive, setFooterActive] = useState('home');
+	const [selectedPopular, setSelectedPopular] = useState(null);
+	const [masVendidos, setMasVendidos] = useState([]);
+	const estelaresShown = useCartStore(state => state.estelaresShown);
+	const markEstelaresShown = useCartStore(state => state.markEstelaresShown);
 
 	const handleAddToCartRequest = (item) => {
 		setSelectedItemForVariants({ ...item, qty: item.qty || 1 });
@@ -82,20 +76,13 @@ const Menu = () => {
 	}, []);
 
 	// Store data
-	const showSuccess = useCartStore(state => state.showSuccess);
-	const orderData = useCartStore(state => state.orderData);
 	const customerName = useCartStore(state => state.customerName);
-	const setShowSuccess = useCartStore(state => state.setShowSuccess);
-	const setOrderData = useCartStore(state => state.setOrderData);
-	const setCustomerNameGlobal = useCartStore(state => state.setCustomerName);
+	const customerId = useCartStore(state => state.customerId);
+	const isGuest = useCartStore(state => state.isGuest);
+	const pointsBalance = useCartStore(state => Number(state.customer?.points_balance) || 0);
 	const setCartOpen = useCartStore(state => state.setCartOpen);
+	const registered = Boolean(customerId) && !isGuest;
 	const cartCount = useCartStore(state => state.cart.reduce((sum, i) => sum + i.qty, 0));
-
-	const handleCloseSuccess = () => {
-		setShowSuccess(false);
-		setOrderData(null);
-		setCustomerNameGlobal('');
-	};
 
 	// Fetch Data
 	const fetchMenuItems = () => {
@@ -136,6 +123,9 @@ const Menu = () => {
 	useEffect(() => {
 		fetchCategories();
 		fetchMenuItems();
+		fetchMasVendidos()
+			.then(data => setMasVendidos(data))
+			.catch(err => console.error('Error fetching mas vendidos:', err));
 		const intervalId = setInterval(fetchMenuItems, 5000);
 		return () => clearInterval(intervalId);
 	}, []);
@@ -166,165 +156,134 @@ const Menu = () => {
 
 	const selectedCategoryName = categories.find(c => c.id === selectedCategoryId)?.name || 'Menú';
 
+	const popularItems = useMemo(() => masVendidos.map(item => ({
+		...item,
+		img: item.img_url || item.img,
+	})), [masVendidos]);
+
+	const featuredItems = useMemo(() => {
+		return menuItems.filter(item => item.apply_promotions === 1 || item.apply_promotions === true);
+	}, [menuItems]);
+
+	useEffect(() => {
+		if (menuItems.length === 0) return;
+		if (featuredItems.length === 0) return;
+		if (estelaresShown) return;
+		markEstelaresShown();
+		setShowEstelares(true);
+	}, [menuItems, featuredItems, estelaresShown, markEstelaresShown]);
+
 	return (
 		<>
 			<Toaster position="top-left" />
 			{/* Responsive container: full-width on tablet, centered on very wide screens */}
-			<div className="w-full max-w-[900px] mx-auto">
-				<DynamicIslandTimer />
-				<div className="min-h-screen bg-white relative pb-[100px]">
+			<div className="w-full max-w-[900px] mx-auto h-screen overflow-hidden">
+				<div className="h-screen relative flex flex-col overflow-hidden">
 
 					{/* Custom Header */}
-					<header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md px-0 pt-6 pb-3 transition-all duration-300">
-						<div className="flex items-center justify-between mb-4 px-6">
-							<div className="flex flex-col" style={{ gap: '2px' }}>
+					<header className="flex-shrink-0 z-40 bg-white px-0 pt-4 pb-1 transition-all duration-300">
+						<div className="flex items-center justify-between gap-3 mb-4 px-6">
+							<div className="flex flex-col min-w-0" style={{ gap: '2px' }}>
 								<p
 									style={{
 										fontFamily: 'Inter',
 										fontWeight: 400,
 										fontSize: '12px',
 										lineHeight: '15px',
-										color: '#ABABAB',
+										color: '#6E6E73',
 										margin: 0,
 									}}
 								>
 									Bienvenido
 								</p>
-								<h1
-									style={{
-										fontFamily: 'Inter',
-										fontWeight: 700,
-										fontSize: '22px',
-										lineHeight: '27px',
-										color: '#1A1A1A',
-										margin: 0,
-									}}
-								>
-									{customerName || 'Invitado'}
-								</h1>
-							</div>
-							<div className="flex items-center gap-3">
-								<InstallPWA />
-								<button
-									onClick={() => setCartOpen(true)}
-									className="relative flex items-center gap-2 transition-all duration-200 active:scale-95"
-									style={{
-										background: '#E36414',
-										borderRadius: '25px',
-										border: 'none',
-										outline: 'none',
-										padding: '10px 16px',
-										minHeight: '40px',
-										cursor: 'pointer',
-									}}
-								>
-									{/* Badge — top-left corner of the button */}
-									{cartCount > 0 && (
+								<div className="flex flex-col items-start gap-1.5 min-w-0">
+									<h1
+										className="truncate"
+										style={{
+											fontFamily: 'Inter',
+											fontWeight: 700,
+											fontSize: '22px',
+											lineHeight: '27px',
+											color: '#1D1D1F',
+											margin: 0,
+										}}
+									>
+										{customerName || 'Invitado'}
+									</h1>
+									{registered && (
 										<span
-											className="absolute flex items-center justify-center"
+											className="flex-shrink-0"
 											style={{
-												top: '-8px',
-												left: '-8px',
-												minWidth: '20px',
-												height: '20px',
-												padding: '0 5px',
-												background: '#000000',
-												borderRadius: '99px',
-												fontFamily: 'Inter, sans-serif',
+												fontFamily: 'Inter',
 												fontWeight: 700,
-												fontSize: '10px',
-												lineHeight: '1',
-												color: '#FFFFFF',
-												border: '2px solid #FFFFFF',
-												zIndex: 10,
+												fontSize: '12px',
+												color: '#006675',
+												background: 'rgba(0, 102, 117, 0.12)',
+												borderRadius: 9999,
+												padding: '4px 10px',
+												fontVariantNumeric: 'tabular-nums',
 											}}
 										>
-											{cartCount > 99 ? '99+' : cartCount}
+											{pointsBalance} pts
 										</span>
 									)}
-									{/* Cart icon */}
-									<img
-										src={`${process.env.PUBLIC_URL}/assets/icon_cart.svg`}
-										alt="Carrito"
-										className="w-[18px] h-[18px]"
-										style={{ filter: 'brightness(0) invert(1)' }}
-									/>
-									<span style={{
-										fontFamily: 'Inter',
-										fontWeight: 400,
-										fontSize: '14px',
-										color: '#FFFFFF'
-									}}>Carrito</span>
-								</button>
+								</div>
 							</div>
-						</div>
 
-						{/* Search Bar */}
-						<div className="px-6 mb-2">
-							<SearchBar
-								value={searchTerm}
-								onChange={(e) => setSearchTerm(e.target.value)}
-							/>
+							<button
+								onClick={() => setLocation('/membresia')}
+								className="flex-shrink-0 flex items-center gap-2 active:scale-95 transition-transform"
+								style={{
+									fontFamily: 'Inter',
+									fontSize: 13,
+									fontWeight: 700,
+									color: '#FFFFFF',
+									background: '#006675',
+									border: 'none',
+									borderRadius: 9999,
+									boxShadow: '0 8px 24px rgba(0, 102, 117, 0.30)',
+									padding: '9px 14px',
+								}}
+							>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+									<rect x="2" y="5" width="20" height="14" rx="3" />
+									<path d="M2 10h20" />
+									<path d="M6 15h4" />
+								</svg>
+								Membresía
+							</button>
 						</div>
-
-						{/* Category Carousel */}
-						{!searchTerm && (
-							<CarouselTag
-								onCategoryChange={setSelectedCategoryId}
-								selectedCategoryId={selectedCategoryId}
-							/>
-						)}
-						{searchTerm && (
-							<h2 className="text-2xl font-light text-gray-900 px-6">Resultados</h2>
-						)}
 					</header >
 
-					{/* Product List */}
-					<main className="px-3 py-4">
-						{
-							filteredItems.length > 0 ? (
-								<div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-									{filteredItems.map(item => (
-										<ProductCardMenu
-											key={item.id}
-											id={item.id}
-											name={item.name}
-											price={item.price}
-											img={formatGoogleDriveUrl(item.img_item)}
-											description={item.description}
-											atributo_1={item.atributo_1}
-											atributo_2={item.atributo_2}
-											apply_promotions={item.apply_promotions}
-											onAdd={handleAddToCartRequest}
-										/>
-									))}
-								</div>
-							) : (
-								<div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-									<p className="text-gray-400 font-light mb-2">No se encontraron productos en esta categoría o búsqueda.</p>
-									<button
-										onClick={() => { setSearchTerm(''); setSelectedCategoryId(categories[0]?.id); }}
-										className="text-brand-orange text-sm font-medium hover:underline"
-									>
-										Limpiar filtros
-									</button>
-								</div>
-							)
-						}
-					</main >
+					{/* Posters Carousel */}
+					<Posters />
+
+					{/* Populares */}
+					<div className="px-4 py-2 flex items-center justify-between flex-shrink-0">
+						<h2 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 20, color: '#1D1D1F', margin: 0, letterSpacing: '-0.01em' }}>
+							Más vendidos
+						</h2>
+						<button
+							onClick={() => setLocation('/bebidas')}
+							className="px-5 py-2 text-white font-semibold text-[14px] active:scale-95 transition-transform"
+							style={{ background: '#006675', borderRadius: 9999 }}
+						>
+							Ver más
+						</button>
+					</div>
+					<div className="px-4 pt-2 pb-28 flex flex-col gap-4 flex-1 overflow-y-auto min-h-0 scroll-smooth" style={{ scrollBehavior: 'smooth' }}>
+						{popularItems.map(item => (
+							<PopularCard key={item.id} {...item} onClick={() => setSelectedPopular(prepareProductForDetail(item))} />
+						))}
+					</div>
+
+					{/* Product grid removed from this view */}
 
 					{/* Footer Fixed */}
-					<Footer />
+					<Footer active={footerActive} setActive={setFooterActive} onShowEstelares={() => { setFooterActive('specials'); setShowEstelares(true); }} />
 
 					{/* Sidebars/Modals */}
 					< Billingcar />
-					<ModalSuccessMobile
-						isOpen={showSuccess}
-						orderData={orderData}
-						customerName={customerName}
-						onClose={handleCloseSuccess}
-					/>
-
 					<ModalVariants
 						isOpen={!!selectedItemForVariants}
 						item={selectedItemForVariants}
@@ -333,6 +292,21 @@ const Menu = () => {
 							setSelectedItemForVariants(null);
 							addToCart(itemWithVariants);
 						}}
+					/>
+
+					<EstelaresModal
+						isOpen={showEstelares}
+						onClose={() => { setShowEstelares(false); setFooterActive('home'); }}
+					/>
+
+					<ProductDetailModal
+						isOpen={!!selectedPopular}
+						item={selectedPopular}
+						variants={selectedPopular?.variantsMap}
+						variantsIds={selectedPopular?.variantsIdsMap}
+						requiredVariants={selectedPopular?.requiredVariants}
+						defaultSelections={selectedPopular?.defaultSelections}
+						onClose={() => setSelectedPopular(null)}
 					/>
 
 				</div >

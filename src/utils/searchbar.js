@@ -3,7 +3,7 @@ import React from 'react';
 const SearchBar = ({ value, onChange, placeholder = "Buscar", className = "" }) => {
     return (
         <div className={`relative flex items-center ${className}`}>
-            {/* Orange search icon */}
+            {/* Search icon */}
             <svg
                 width="18"
                 height="18"
@@ -18,8 +18,8 @@ const SearchBar = ({ value, onChange, placeholder = "Buscar", className = "" }) 
                     flexShrink: 0
                 }}
             >
-                <circle cx="11" cy="11" r="7" stroke="#E36414" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M16.5 16.5L21 21" stroke="#E36414" strokeWidth="2.2" strokeLinecap="round" />
+                <circle cx="11" cy="11" r="7" stroke="#006675" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M16.5 16.5L21 21" stroke="#006675" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
 
             <input
@@ -43,7 +43,7 @@ const SearchBar = ({ value, onChange, placeholder = "Buscar", className = "" }) 
                     border: 'none',
                     outline: 'none'
                 }}
-                className="transition-colors focus:ring-2 focus:ring-[#CE5C28]"
+                className="transition-colors focus:ring-2 focus:ring-[#006675]"
             />
         </div>
     );

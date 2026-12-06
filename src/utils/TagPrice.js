@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * TagPrice - Brown translucent tag for displaying price
+ * TagPrice - blue tag for displaying price
  * Props:
  * - price: number | string
  * - className: string (optional)
@@ -13,7 +13,7 @@ const TagPrice = ({ price, className = "" }) => {
             style={{
                 width: '80px',
                 height: '40px',
-                background: 'rgba(158, 73, 43, 0.25)',
+                background: '#F5F5F7',
                 borderRadius: '10px'
             }}
         >
@@ -24,7 +24,7 @@ const TagPrice = ({ price, className = "" }) => {
                     fontWeight: 700,
                     fontSize: '20px',
                     lineHeight: '24px',
-                    color: '#9E492B',
+                    color: '#006675',
                     textAlign: 'center'
                 }}
             >

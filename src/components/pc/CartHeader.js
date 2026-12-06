@@ -1,114 +1,51 @@
 import React from 'react';
-import WhiteRoundedReturn from '../../utils/WhiteRoundedReturn';
-import ToggleSwitch from '../../utils/ToggleSwitch';
-import Badge from '../../utils/Badge';
 
 /**
- * CartHeader - Brown header card for shopping cart
- * Props:
- * - customerName: string
- * - phoneNumber: string
- * - onBack: function
- * - onChangePhone: function
+ * CartHeader - Encabezado del carrito. El teléfono se solicita hasta el cierre de compra.
  */
-const CartHeader = ({ customerName, phoneNumber, onBack, onChangePhone }) => {
-    return (
-        <div
-            className="relative px-6 py-6 sm:px-8 sm:py-8 rounded-b-3xl"
-            style={{
-                background: '#E36414', // Or #CE5C28 depending on exact color match intended
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.05)'
-            }}
-        >
-            {/* Header Row with Title and Back Button */}
-            <div className="flex items-center justify-between mb-6">
-                <WhiteRoundedReturn onClick={onBack} />
-                <h2
-                    className="text-[20px] leading-[24px] sm:text-2xl sm:leading-[29px]"
-                    style={{
-                        fontFamily: 'Inter',
-                        fontStyle: 'normal',
-                        fontWeight: 600,
-                        color: '#FFFFFF'
-                    }}
-                >
-                    Tu carrito
-                </h2>
-            </div>
+const CartHeader = ({ onBack, onClear, customerName, customerUsername, isGuest }) => {
+	return (
+		<div className="px-6 py-6" style={{ background: '#FFFFFF' }}>
+			<div className="flex items-center justify-between">
+				<button
+					onClick={onBack}
+					className="flex items-center gap-2 px-4 py-2 text-white font-semibold text-[13px] active:scale-95 transition-transform"
+					style={{ background: '#006675', borderRadius: 9999 }}
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+						<path d="M15 18l-6-6 6-6" />
+					</svg>
+					Regresar
+				</button>
+				<h2 className="flex-1 text-center" style={{ fontFamily: 'Inter', fontSize: 20, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-0.01em', margin: 0 }}>
+					Tu carrito
+				</h2>
+				{onClear && (
+					<button
+						onClick={onClear}
+						className="px-3 py-2 font-semibold text-[12px] active:scale-95 transition-transform"
+						style={{ background: '#F5F5F7', color: '#006675', borderRadius: 9999 }}
+					>
+						Vaciar
+					</button>
+				)}
+			</div>
 
-            {/* Client Information and Points */}
-            <div className="flex items-start justify-between mb-4">
-                {/* Left Area: Name and Phone */}
-                <div className="flex flex-col">
-                    <p
-                        style={{
-                            fontFamily: 'Inter',
-                            fontStyle: 'normal',
-                            fontWeight: 600,
-                            fontSize: '16px',
-                            lineHeight: '19px',
-                            color: '#FFFFFF',
-                            marginBottom: '2px'
-                        }}
-                    >
-                        {customerName || 'Cliente'}
-                    </p>
-                    <p
-                        className="flex items-center"
-                        style={{
-                            fontFamily: 'Inter',
-                            fontStyle: 'normal',
-                            fontWeight: 400,
-                            fontSize: '14px',
-                            lineHeight: '17px',
-                            color: 'rgba(255, 255, 255, 0.7)',
-                            cursor: 'pointer'
-                        }}
-                        onClick={onChangePhone}
-                    >
-                        {phoneNumber || 'Sin número'}
-                    </p>
-                </div>
-
-                {/* Right Area: Points Available */}
-                <div className="flex flex-col items-end">
-                    <p
-                        style={{
-                            fontFamily: 'Inter',
-                            fontStyle: 'normal',
-                            fontWeight: 400,
-                            fontSize: '16px',
-                            lineHeight: '19px',
-                            color: '#FFFFFF',
-                            marginBottom: '4px'
-                        }}
-                    >
-                        Puntos disponibles
-                    </p>
-                    <Badge text="Próximamente" />
-                </div>
-            </div>
-
-            {/* Bottom Row: Use Points Toggle */}
-            {/* 
-            <div className="flex items-center justify-between mt-6">
-                <p
-                    style={{
-                        fontFamily: 'Inter',
-                        fontStyle: 'normal',
-                        fontWeight: 400,
-                        fontSize: '14px',
-                        lineHeight: '17px',
-                        color: '#FFFFFF'
-                    }}
-                >
-                    Usar mis puntos en esta compra
-                </p>
-                <ToggleSwitch defaultChecked={true} />
-            </div>
-            */}
-        </div>
-    );
+			<div className="mt-5 px-4 py-3 flex items-center gap-2" style={{ background: '#F5F5F7', borderRadius: 16 }}>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#006675" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+					<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+					<circle cx="12" cy="7" r="4" />
+				</svg>
+				<p style={{ fontFamily: 'Inter', fontSize: 12, color: '#6E6E73', margin: 0 }}>
+					{isGuest
+						? 'Estás ordenando como invitado.'
+						: customerName
+							? `Sesión iniciada como ${customerName}${customerUsername ? ` (${customerUsername})` : ''}.`
+							: 'Sesión iniciada.'}
+				</p>
+			</div>
+		</div>
+	);
 };
 
 export default CartHeader;
